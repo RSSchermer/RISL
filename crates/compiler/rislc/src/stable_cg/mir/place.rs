@@ -147,6 +147,12 @@ impl<'a, V: CodegenObject> PlaceRef<V> {
     pub fn project_field<Bx: BuilderMethods<'a, Value = V>>(&self, bx: &mut Bx, ix: usize) -> Self {
         let field = self.layout.field(ix);
 
+        // Scalar and scalar-pair representations erase zero-sized fields. Reusing the parent's
+        // pointer would leave it with the wrong SLIR pointee type, so give the field its own place.
+        if field.layout.is_sized() && field.layout.size.bytes() == 0 {
+            return Self::alloca(bx, field);
+        }
+
         // For single-variant ADTs where the aggregate is represented with a scalar or scalar-pair
         // ABI, rustc effectively "unpacks" the aggregate into its field(s). The MIR will still want
         // to project to these fields, so we detect such cases and turn these projections into
@@ -177,10 +183,6 @@ impl<'a, V: CodegenObject> PlaceRef<V> {
                 .copied()
                 .filter(|&i| self.layout.field(i).layout.size.bytes() != 0)
                 .collect();
-
-            if field.layout.size.bytes() == 0 {
-                return self.val.with_type(field);
-            }
 
             non_zst_indices
                 .iter()
