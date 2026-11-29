@@ -238,9 +238,8 @@ where
         let start = intrinsic::slice_iter_start(iter);
         let end = intrinsic::slice_iter_end(iter);
 
-        let index = start + n;
-
-        if index < end {
+        if n < end - start {
+            let index = start + n;
             let result = intrinsic::slice_iter_get_unchecked(iter, index);
 
             intrinsic::slice_iter_set_start(iter, index + 1);
@@ -267,9 +266,8 @@ where
         let start = intrinsic::slice_iter_mut_start(iter);
         let end = intrinsic::slice_iter_mut_end(iter);
 
-        let index = start + n;
-
-        if index < end {
+        if n < end - start {
+            let index = start + n;
             let result = intrinsic::slice_iter_mut_get_unchecked(iter, index);
 
             intrinsic::slice_iter_mut_set_start(iter, index + 1);
