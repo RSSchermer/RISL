@@ -33,11 +33,13 @@ pub fn maybe_rislc_intrinsic(item: MonoItem, cx: &CodegenContext) -> Option<Mono
             RislIntrinsic::SliceIterClone => define_slice_iter_clone(instance, cx),
             RislIntrinsic::ChainARef
             | RislIntrinsic::CycleOrigRef
-            | RislIntrinsic::EnumerateIterRef => define_iterator_field_ref(instance, cx, 0),
+            | RislIntrinsic::EnumerateIterRef
+            | RislIntrinsic::SkipIterRef => define_iterator_field_ref(instance, cx, 0),
             RislIntrinsic::ChainBRef
             | RislIntrinsic::CycleIterRef
             | RislIntrinsic::EnumerateCountRef
-            | RislIntrinsic::PeekablePeekedRef => define_iterator_field_ref(instance, cx, 1),
+            | RislIntrinsic::PeekablePeekedRef
+            | RislIntrinsic::SkipNRef => define_iterator_field_ref(instance, cx, 1),
             RislIntrinsic::MemResourceAsRef => define_mem_resource_as_ref(instance, cx),
             RislIntrinsic::OptionUnwrapUnchecked => define_option_unwrap_unchecked(instance, cx),
             RislIntrinsic::NonZeroNew => define_non_zero_new(instance, cx),
@@ -111,6 +113,8 @@ pub enum RislIntrinsic {
     EnumerateIterRef,
     EnumerateCountRef,
     PeekablePeekedRef,
+    SkipIterRef,
+    SkipNRef,
     MemResourceAsRef,
     OptionUnwrapUnchecked,
     NonZeroNew,
@@ -188,6 +192,8 @@ fn resolve_intrinsic(attr: &Attribute) -> RislIntrinsic {
         "#[rislc::intrinsic(enumerate_iter_ref)]" => RislIntrinsic::EnumerateIterRef,
         "#[rislc::intrinsic(enumerate_count_ref)]" => RislIntrinsic::EnumerateCountRef,
         "#[rislc::intrinsic(peekable_peeked_ref)]" => RislIntrinsic::PeekablePeekedRef,
+        "#[rislc::intrinsic(skip_iter_ref)]" => RislIntrinsic::SkipIterRef,
+        "#[rislc::intrinsic(skip_n_ref)]" => RislIntrinsic::SkipNRef,
         "#[rislc::intrinsic(mem_resource_as_ref)]" => RislIntrinsic::MemResourceAsRef,
         "#[rislc::intrinsic(option_unwrap_unchecked)]" => RislIntrinsic::OptionUnwrapUnchecked,
         "#[rislc::intrinsic(non_zero_new)]" => RislIntrinsic::NonZeroNew,

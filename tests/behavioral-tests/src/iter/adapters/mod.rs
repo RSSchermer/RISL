@@ -16,3 +16,4 @@ mod map_while;
 mod peekable;
 mod rev;
 mod scan;
+mod skip;

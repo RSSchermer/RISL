@@ -14,6 +14,10 @@ struct Results {
     second: u32,
     after_nth: u32,
     none_val: u32,
+    overflow: u32,
+    after_overflow: u32,
+    exhausted_overflow: u32,
+    after_exhausted_overflow: u32,
 }
 
 test_runner! {
@@ -43,12 +47,42 @@ test_runner! {
             None => u32::MAX,
         };
 
+        // An oversized offset after partial consumption must not wrap into the slice.
+        let mut iter = VALUES.as_ref().iter();
+        iter.next();
+
+        let overflow = match iter.nth(u32::MAX as usize) {
+            Some(v) => *v,
+            None => u32::MAX,
+        };
+        let after_overflow = match iter.next() {
+            Some(v) => *v,
+            None => u32::MAX,
+        };
+
+        // The same offset must not resurrect items in an already-exhausted iterator.
+        let mut iter = VALUES.as_ref().iter();
+        iter.nth(10);
+
+        let exhausted_overflow = match iter.nth(u32::MAX as usize) {
+            Some(v) => *v,
+            None => u32::MAX,
+        };
+        let after_exhausted_overflow = match iter.next() {
+            Some(v) => *v,
+            None => u32::MAX,
+        };
+
         unsafe {
             *RESULT.as_mut_unchecked() = Results {
                 first,
                 second,
                 after_nth,
                 none_val,
+                overflow,
+                after_overflow,
+                exhausted_overflow,
+                after_exhausted_overflow,
             };
         }
     },
@@ -67,6 +101,10 @@ async fn run() -> Result<(), Box<dyn Error>> {
             second: 20,
             after_nth: 30,
             none_val: u32::MAX,
+            overflow: u32::MAX,
+            after_overflow: u32::MAX,
+            exhausted_overflow: u32::MAX,
+            after_exhausted_overflow: u32::MAX,
         }
     );
 

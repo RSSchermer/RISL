@@ -61,6 +61,9 @@ gen_intrinsic!(enumerate_count_ref: fn enumerate_count_mut<I>(iter: &mut core::i
 
 gen_intrinsic!(peekable_peeked_ref: fn peekable_peeked_mut<I: Iterator>(iter: &mut core::iter::Peekable<I>) -> &mut Option<Option<I::Item>>);
 
+gen_intrinsic!(skip_iter_ref: fn skip_iter_mut<I>(iter: &mut core::iter::Skip<I>) -> &mut I);
+gen_intrinsic!(skip_n_ref: fn skip_n_mut<I>(iter: &mut core::iter::Skip<I>) -> &mut usize);
+
 gen_intrinsic!(option_unwrap_unchecked: fn option_unwrap_unchecked<T>(option: Option<T>) -> T);
 
 gen_intrinsic!(non_zero_new: fn non_zero_new<T: ZeroablePrimitive>(n: T) -> Option<NonZero<T>>);

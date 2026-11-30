@@ -9,6 +9,18 @@ pub mod filter;
 pub mod flat_map;
 pub mod flatten;
 pub mod peekable;
+pub mod skip;
+
+// ExactSizeIterator requires size_hint to return the exact length. Omit core's defensive
+// assertion of that contract, since RISL cannot panic.
+#[gpu]
+#[cfg_attr(rislc, rislc::core_shim("core::iter::ExactSizeIterator::len"))]
+pub fn exact_size_iterator_len<I>(iter: &I) -> usize
+where
+    I: ExactSizeIterator + ?Sized,
+{
+    iter.size_hint().0
+}
 
 // The body of this shim is identical to the body of the regular Rust `core` version. We still have
 // to shim this function, because of MIR optimizations performed by rustc when compiling core/std.
