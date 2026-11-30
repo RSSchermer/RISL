@@ -17,3 +17,4 @@ mod peekable;
 mod rev;
 mod scan;
 mod skip;
+mod skip_while;
