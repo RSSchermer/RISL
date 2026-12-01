@@ -284,6 +284,45 @@ where
 #[gpu]
 #[cfg_attr(
     rislc,
+    rislc::core_shim(
+        "<core::slice::Iter<'a, T> as core::iter::Iterator>::__iterator_get_unchecked"
+    )
+)]
+pub unsafe fn slice_iter_iterator_get_unchecked<'a, T>(iter: &mut Iter<'a, T>, idx: usize) -> &'a T
+where
+    T: 'a,
+{
+    unsafe {
+        let start = intrinsic::slice_iter_start(iter);
+
+        intrinsic::slice_iter_get_unchecked(iter, start + idx)
+    }
+}
+
+#[gpu]
+#[cfg_attr(
+    rislc,
+    rislc::core_shim(
+        "<core::slice::IterMut<'a, T> as core::iter::Iterator>::__iterator_get_unchecked"
+    )
+)]
+pub unsafe fn slice_iter_mut_iterator_get_unchecked<'a, T>(
+    iter: &mut IterMut<'a, T>,
+    idx: usize,
+) -> &'a mut T
+where
+    T: 'a,
+{
+    unsafe {
+        let start = intrinsic::slice_iter_mut_start(iter);
+
+        intrinsic::slice_iter_mut_get_unchecked(iter, start + idx)
+    }
+}
+
+#[gpu]
+#[cfg_attr(
+    rislc,
     rislc::core_shim("<core::slice::Iter<'a, T> as core::iter::Iterator>::advance_by")
 )]
 pub fn slice_iter_iterator_advance_by<'a, T>(

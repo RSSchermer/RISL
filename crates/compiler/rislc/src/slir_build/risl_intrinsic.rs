@@ -3,12 +3,15 @@ use rustc_public::CrateDef;
 use rustc_public::abi::{PassMode, ValueAbi};
 use rustc_public::crate_def::Attribute;
 use rustc_public::mir::mono::{Instance, MonoItem};
+use rustc_public::ty::{RigidTy, TyKind};
 use slir::BinaryOperator;
 use slir::cfg::{BlockPosition, InlineConst, LocalBinding, Terminator};
 use slir::ty::{TY_I32, TY_U32};
 
+use crate::slir_build::builder::Builder;
 use crate::slir_build::context::CodegenContext;
-use crate::stable_cg::traits::MiscCodegenMethods;
+use crate::stable_cg::traits::{BuilderMethods, MiscCodegenMethods};
+use crate::stable_cg::{PlaceRef, TyAndLayout};
 
 pub fn maybe_rislc_intrinsic(item: MonoItem, cx: &CodegenContext) -> Option<MonoItem> {
     let MonoItem::Fn(instance) = item else {
@@ -34,12 +37,14 @@ pub fn maybe_rislc_intrinsic(item: MonoItem, cx: &CodegenContext) -> Option<Mono
             RislIntrinsic::ChainARef
             | RislIntrinsic::CycleOrigRef
             | RislIntrinsic::EnumerateIterRef
-            | RislIntrinsic::SkipIterRef => define_iterator_field_ref(instance, cx, 0),
+            | RislIntrinsic::SkipIterRef
+            | RislIntrinsic::TakeIterRef => define_iterator_field_ref(instance, cx, 0),
             RislIntrinsic::ChainBRef
             | RislIntrinsic::CycleIterRef
             | RislIntrinsic::EnumerateCountRef
             | RislIntrinsic::PeekablePeekedRef
-            | RislIntrinsic::SkipNRef => define_iterator_field_ref(instance, cx, 1),
+            | RislIntrinsic::SkipNRef
+            | RislIntrinsic::TakeNRef => define_iterator_field_ref(instance, cx, 1),
             RislIntrinsic::MemResourceAsRef => define_mem_resource_as_ref(instance, cx),
             RislIntrinsic::OptionUnwrapUnchecked => define_option_unwrap_unchecked(instance, cx),
             RislIntrinsic::NonZeroNew => define_non_zero_new(instance, cx),
@@ -115,6 +120,8 @@ pub enum RislIntrinsic {
     PeekablePeekedRef,
     SkipIterRef,
     SkipNRef,
+    TakeIterRef,
+    TakeNRef,
     MemResourceAsRef,
     OptionUnwrapUnchecked,
     NonZeroNew,
@@ -194,6 +201,8 @@ fn resolve_intrinsic(attr: &Attribute) -> RislIntrinsic {
         "#[rislc::intrinsic(peekable_peeked_ref)]" => RislIntrinsic::PeekablePeekedRef,
         "#[rislc::intrinsic(skip_iter_ref)]" => RislIntrinsic::SkipIterRef,
         "#[rislc::intrinsic(skip_n_ref)]" => RislIntrinsic::SkipNRef,
+        "#[rislc::intrinsic(take_iter_ref)]" => RislIntrinsic::TakeIterRef,
+        "#[rislc::intrinsic(take_n_ref)]" => RislIntrinsic::TakeNRef,
         "#[rislc::intrinsic(mem_resource_as_ref)]" => RislIntrinsic::MemResourceAsRef,
         "#[rislc::intrinsic(option_unwrap_unchecked)]" => RislIntrinsic::OptionUnwrapUnchecked,
         "#[rislc::intrinsic(non_zero_new)]" => RislIntrinsic::NonZeroNew,
@@ -1108,18 +1117,28 @@ fn define_slice_iter_clone(instance: Instance, cx: &CodegenContext) {
 
 fn define_iterator_field_ref(instance: Instance, cx: &CodegenContext, field: u32) {
     let function = cx.get_fn(&instance);
+    let fn_abi = instance
+        .fn_abi()
+        .expect("intrinsic must have known ABI at codegen time");
+    let TyKind::RigidTy(RigidTy::Ref(_, iter_ty, _)) = fn_abi.args[0].ty.kind() else {
+        bug!("iterator field intrinsic must take a reference");
+    };
 
-    let mut cfg = cx.cfg.borrow_mut();
-    let body = cfg
-        .get_function_body(function)
-        .expect("function should have been predefined");
-    let bb = body.entry_block();
-    let iter_ptr = body.argument_values()[0];
+    let (bb, iter_ptr) = {
+        let cfg = cx.cfg.borrow();
+        let body = cfg
+            .get_function_body(function)
+            .expect("function should have been predefined");
 
-    let (_, field_ptr) =
-        cfg.add_stmt_op_field_ptr(bb, BlockPosition::Append, iter_ptr.into(), field);
+        (body.entry_block(), body.argument_values()[0])
+    };
 
-    cfg.set_terminator(bb, Terminator::return_value(field_ptr.into()));
+    // MIR projection accounts for scalar-pair field reordering and erased fields.
+    let mut builder = Builder::build(cx, bb);
+    let iter = PlaceRef::new_sized(iter_ptr.into(), TyAndLayout::expect_from_ty(iter_ty));
+    let field = iter.project_field(&mut builder, field as usize);
+
+    builder.ret(field.val.llval);
 }
 
 fn define_mem_resource_as_ref(instance: Instance, cx: &CodegenContext) {
