@@ -10,6 +10,7 @@ pub mod flat_map;
 pub mod flatten;
 pub mod peekable;
 pub mod skip;
+pub mod step;
 
 // ExactSizeIterator requires size_hint to return the exact length. Omit core's defensive
 // assertion of that contract, since RISL cannot panic.
