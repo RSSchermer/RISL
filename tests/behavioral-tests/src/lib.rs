@@ -6,6 +6,7 @@
     macro_metavar_expr,
     iter_advance_by,
     iter_intersperse,
+    step_trait,
     exact_size_is_empty
 )]
 
