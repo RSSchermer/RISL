@@ -1,4 +1,4 @@
-use std::iter::Skip;
+use std::iter::{Skip, TrustedRandomAccessNoCoerce};
 use std::num::NonZero;
 use std::ops::{ControlFlow, Try};
 
@@ -39,6 +39,33 @@ where
     }
 
     NonZero::new(n).map_or(Ok(()), Err)
+}
+
+// Recompile the prefix loop so range iteration uses our Step shims rather than
+// UB-check machinery already inlined into precompiled core.
+#[gpu]
+#[cfg_attr(
+    rislc,
+    rislc::core_shim("<core::iter::Skip<I> as core::iter::Iterator>::__iterator_get_unchecked")
+)]
+pub unsafe fn skip_iterator_get_unchecked<I>(iter: &mut Skip<I>, idx: usize) -> I::Item
+where
+    I: Iterator + TrustedRandomAccessNoCoerce,
+{
+    let n = *unsafe { intrinsic::skip_n_mut(iter) };
+    let inner = unsafe { intrinsic::skip_iter_mut(iter) };
+
+    // SAFETY: the caller guarantees a valid unchecked index. Index zero permits
+    // visiting the skipped prefix once, before accessing the first yielded item.
+    unsafe {
+        if I::MAY_HAVE_SIDE_EFFECT && idx == 0 {
+            for skipped_idx in 0..n {
+                drop(inner.__iterator_get_unchecked(skipped_idx));
+            }
+        }
+
+        inner.__iterator_get_unchecked(idx + n)
+    }
 }
 
 // Core also inlines the assertion-bearing default len into its reverse methods.
