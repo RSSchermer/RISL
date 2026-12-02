@@ -82,11 +82,9 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
                     cg_indirect_place.storage_dead(bx);
                 }
             }
-            mir::StatementKind::Intrinsic(NonDivergingIntrinsic::Assume(op)) => {
-                todo!()
-                // let op_val = self.codegen_operand(bx, op);
-                // bx.assume(op_val.immediate());
-            }
+            // Treat Assume as a no-op for the time being. We may forward it to SLIR in the future
+            // if a good use-case presents itself.
+            mir::StatementKind::Intrinsic(NonDivergingIntrinsic::Assume(_)) => {}
             mir::StatementKind::Intrinsic(NonDivergingIntrinsic::CopyNonOverlapping(
                 mir::CopyNonOverlapping { count, src, dst },
             )) => {

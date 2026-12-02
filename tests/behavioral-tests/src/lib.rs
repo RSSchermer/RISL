@@ -12,6 +12,7 @@
 
 mod adt;
 mod array;
+mod assume;
 mod closure;
 mod cmp;
 mod condition_partial_initialization;
