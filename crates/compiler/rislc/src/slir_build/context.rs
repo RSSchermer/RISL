@@ -1103,11 +1103,14 @@ impl<'a, 'tcx> ConstCodegenMethods for CodegenContext<'a, 'tcx> {
         todo!()
     }
 
-    fn const_to_opt_u128(&self, v: Self::Value, _sign_ext: bool) -> Option<u128> {
-        match v.expect_value() {
-            slir::cfg::Value::InlineConst(v) => match v {
+    fn const_to_opt_u128(&self, v: Self::Value, sign_ext: bool) -> Option<u128> {
+        match v {
+            Value::Value(slir::cfg::Value::InlineConst(v)) => match v {
+                slir::cfg::InlineConst::Bool(v) => Some(v as u128),
                 slir::cfg::InlineConst::U32(v) => Some(v as u128),
-                _ => unimplemented!(),
+                slir::cfg::InlineConst::I32(v) if sign_ext => Some(v as i128 as u128),
+                slir::cfg::InlineConst::I32(v) => Some(v as u32 as u128),
+                _ => None,
             },
             _ => None,
         }

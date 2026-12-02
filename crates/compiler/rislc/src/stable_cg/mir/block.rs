@@ -103,10 +103,11 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
 
         // If our discriminant is a constant we can branch directly
         if let Some(const_discr) = bx.const_to_opt_u128(discr_value, false) {
-            let (_, target) = targets
+            let target = targets
                 .branches()
                 .find(|(test, _)| *test == const_discr)
-                .expect("constant discriminant should have matching branch");
+                .map(|(_, target)| target)
+                .unwrap_or_else(|| targets.otherwise());
 
             bx.br(self.llbb(target));
 
