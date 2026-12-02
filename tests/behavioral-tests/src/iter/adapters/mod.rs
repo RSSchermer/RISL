@@ -20,3 +20,4 @@ mod skip;
 mod skip_while;
 mod take;
 mod take_while;
+mod zip;

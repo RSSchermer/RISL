@@ -67,6 +67,11 @@ gen_intrinsic!(skip_n_ref: fn skip_n_mut<I>(iter: &mut core::iter::Skip<I>) -> &
 gen_intrinsic!(take_iter_ref: fn take_iter_mut<I>(iter: &mut core::iter::Take<I>) -> &mut I);
 gen_intrinsic!(take_n_ref: fn take_n_mut<I>(iter: &mut core::iter::Take<I>) -> &mut usize);
 
+gen_intrinsic!(zip_a_ref: fn zip_a_mut<A: Iterator, B: Iterator>(iter: &mut core::iter::Zip<A, B>) -> &mut A);
+gen_intrinsic!(zip_b_ref: fn zip_b_mut<A: Iterator, B: Iterator>(iter: &mut core::iter::Zip<A, B>) -> &mut B);
+gen_intrinsic!(zip_index_ref: fn zip_index_mut<A: Iterator, B: Iterator>(iter: &mut core::iter::Zip<A, B>) -> &mut usize);
+gen_intrinsic!(zip_len_ref: fn zip_len_mut<A: Iterator, B: Iterator>(iter: &mut core::iter::Zip<A, B>) -> &mut usize);
+
 gen_intrinsic!(option_unwrap_unchecked: fn option_unwrap_unchecked<T>(option: Option<T>) -> T);
 
 gen_intrinsic!(non_zero_new: fn non_zero_new<T: ZeroablePrimitive>(n: T) -> Option<NonZero<T>>);

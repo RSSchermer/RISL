@@ -38,13 +38,17 @@ pub fn maybe_rislc_intrinsic(item: MonoItem, cx: &CodegenContext) -> Option<Mono
             | RislIntrinsic::CycleOrigRef
             | RislIntrinsic::EnumerateIterRef
             | RislIntrinsic::SkipIterRef
-            | RislIntrinsic::TakeIterRef => define_iterator_field_ref(instance, cx, 0),
+            | RislIntrinsic::TakeIterRef
+            | RislIntrinsic::ZipARef => define_iterator_field_ref(instance, cx, 0),
             RislIntrinsic::ChainBRef
             | RislIntrinsic::CycleIterRef
             | RislIntrinsic::EnumerateCountRef
             | RislIntrinsic::PeekablePeekedRef
             | RislIntrinsic::SkipNRef
-            | RislIntrinsic::TakeNRef => define_iterator_field_ref(instance, cx, 1),
+            | RislIntrinsic::TakeNRef
+            | RislIntrinsic::ZipBRef => define_iterator_field_ref(instance, cx, 1),
+            RislIntrinsic::ZipIndexRef => define_iterator_field_ref(instance, cx, 2),
+            RislIntrinsic::ZipLenRef => define_iterator_field_ref(instance, cx, 3),
             RislIntrinsic::MemResourceAsRef => define_mem_resource_as_ref(instance, cx),
             RislIntrinsic::OptionUnwrapUnchecked => define_option_unwrap_unchecked(instance, cx),
             RislIntrinsic::NonZeroNew => define_non_zero_new(instance, cx),
@@ -122,6 +126,10 @@ pub enum RislIntrinsic {
     SkipNRef,
     TakeIterRef,
     TakeNRef,
+    ZipARef,
+    ZipBRef,
+    ZipIndexRef,
+    ZipLenRef,
     MemResourceAsRef,
     OptionUnwrapUnchecked,
     NonZeroNew,
@@ -203,6 +211,10 @@ fn resolve_intrinsic(attr: &Attribute) -> RislIntrinsic {
         "#[rislc::intrinsic(skip_n_ref)]" => RislIntrinsic::SkipNRef,
         "#[rislc::intrinsic(take_iter_ref)]" => RislIntrinsic::TakeIterRef,
         "#[rislc::intrinsic(take_n_ref)]" => RislIntrinsic::TakeNRef,
+        "#[rislc::intrinsic(zip_a_ref)]" => RislIntrinsic::ZipARef,
+        "#[rislc::intrinsic(zip_b_ref)]" => RislIntrinsic::ZipBRef,
+        "#[rislc::intrinsic(zip_index_ref)]" => RislIntrinsic::ZipIndexRef,
+        "#[rislc::intrinsic(zip_len_ref)]" => RislIntrinsic::ZipLenRef,
         "#[rislc::intrinsic(mem_resource_as_ref)]" => RislIntrinsic::MemResourceAsRef,
         "#[rislc::intrinsic(option_unwrap_unchecked)]" => RislIntrinsic::OptionUnwrapUnchecked,
         "#[rislc::intrinsic(non_zero_new)]" => RislIntrinsic::NonZeroNew,
