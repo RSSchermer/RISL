@@ -8,6 +8,7 @@ mod nth;
 mod partition_in_place;
 mod size_hint;
 mod try_fold;
+mod try_for_each;
 
 use risl::gpu;
 
