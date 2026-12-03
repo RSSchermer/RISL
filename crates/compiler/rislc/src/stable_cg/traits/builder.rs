@@ -305,9 +305,13 @@ pub trait BuilderMethods<'a>:
     ///
     /// Avoids `alloca`s for Immediates and ScalarPairs.
     ///
-    /// FIXME: Maybe do something smarter for Ref types too?
-    /// For now, the `typed_swap_nonoverlapping` intrinsic just doesn't call this for those
-    /// cases (in non-debug), preferring the fallback body instead.
+    /// Ref types use a whole-value temporary: Rust's byte-chunk fallback requires pointer
+    /// reinterpretation that WGSL cannot express.
+    ///
+    /// TODO: investigate whether we would benefit from generating a custom per-type swap, that
+    /// recursively swaps struct fields and loops over array elements. This might reduce temporary
+    /// storage for large values, although it's not known to me at the moment if final compilation
+    /// by the GPU driver already includes machinery like this.
     fn typed_place_swap(
         &mut self,
         left: PlaceValue<Self::Value>,

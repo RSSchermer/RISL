@@ -380,6 +380,20 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
             );
         }
 
+        if def.name().ends_with("::typed_swap_nonoverlapping") {
+            let left = self.codegen_operand(bx, &args[0]).deref(bx.cx());
+            let right = self.codegen_operand(bx, &args[1]).deref(bx.cx());
+
+            bx.typed_place_swap(left.val, right.val, &left.layout);
+
+            return funclet_br(
+                self,
+                bx,
+                target.expect("typed_swap_nonoverlapping must return"),
+                mergeable_succ,
+            );
+        }
+
         if def.name().ends_with("::saturating_add")
             && matches!(fn_abi.ret.ty.kind(), TyKind::RigidTy(RigidTy::Uint(_)))
         {
