@@ -6,6 +6,7 @@ mod is_partitioned;
 mod last;
 mod nth;
 mod partition_in_place;
+mod reduce;
 mod size_hint;
 mod try_fold;
 mod try_for_each;
