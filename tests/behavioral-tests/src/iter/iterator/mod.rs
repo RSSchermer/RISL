@@ -4,6 +4,7 @@ mod fold;
 mod for_each;
 mod last;
 mod nth;
+mod partition_in_place;
 mod size_hint;
 mod try_fold;
 
