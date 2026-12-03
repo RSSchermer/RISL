@@ -1,6 +1,7 @@
 mod advance_by;
 mod count;
 mod fold;
+mod for_each;
 mod last;
 mod nth;
 mod size_hint;
