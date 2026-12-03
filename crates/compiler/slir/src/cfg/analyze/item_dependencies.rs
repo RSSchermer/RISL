@@ -157,6 +157,7 @@ impl_collect_dependencies_statement! {
     OpFloor,
     OpCeil,
     OpClamp,
+    OpSelect,
     OpFract,
     OpFusedMulAdd,
     OpTrunc,

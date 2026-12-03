@@ -144,6 +144,14 @@ impl OpBinary {
     gen_intrinsic_arg_getter!(rhs, 1);
 }
 
+pub type OpSelect = IntrinsicOp<intrinsic::OpSelect>;
+
+impl OpSelect {
+    gen_intrinsic_arg_getter!(cond, 0);
+    gen_intrinsic_arg_getter!(then_val, 1);
+    gen_intrinsic_arg_getter!(else_val, 2);
+}
+
 pub type OpMax = IntrinsicOp<intrinsic::OpMax>;
 
 impl OpMax {
@@ -470,6 +478,7 @@ pub enum ExpressionKind {
     GlobalPtr(GlobalPtr),
     OpUnary(OpUnary),
     OpBinary(OpBinary),
+    OpSelect(OpSelect),
     OpMax(OpMax),
     OpMin(OpMin),
     OpRoundToEven(OpRoundToEven),
@@ -537,6 +546,7 @@ gen_expression_kind_from! {
     GlobalPtr: GlobalPtr,
     OpUnary: OpUnary,
     OpBinary: OpBinary,
+    OpSelect: OpSelect,
     OpMax: OpMax,
     OpMin: OpMin,
     OpRoundToEven: OpRoundToEven,
@@ -655,6 +665,7 @@ impl ExpressionKind {
         GlobalPtr is_global_ptr expect_global_ptr "global-pointer",
         OpUnary is_op_unary expect_op_unary "unary operation",
         OpBinary is_op_binary expect_op_binary "binary operation",
+        OpSelect is_op_select expect_op_select "select operation",
         OpMax is_op_max expect_op_max "max operation",
         OpMin is_op_min expect_op_min "min operation",
         OpRoundToEven is_op_round_to_even expect_op_round_to_even "round operation",
@@ -1629,6 +1640,22 @@ impl Scf {
         value: LocalBinding,
     ) -> (Statement, LocalBinding) {
         self.add_bind_intrinsic_op(block, position, intrinsic::OpSaturate, [value])
+    }
+
+    pub fn add_bind_op_select(
+        &mut self,
+        block: Block,
+        position: BlockPosition,
+        cond: LocalBinding,
+        then_val: LocalBinding,
+        else_val: LocalBinding,
+    ) -> (Statement, LocalBinding) {
+        self.add_bind_intrinsic_op(
+            block,
+            position,
+            intrinsic::OpSelect,
+            [cond, then_val, else_val],
+        )
     }
 
     pub fn add_bind_op_clamp(

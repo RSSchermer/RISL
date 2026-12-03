@@ -242,6 +242,9 @@ fn write_statement<W: Write>(w: &mut W, cfg: &Cfg, stmt: Statement) -> Result {
         StatementData::OpClamp(_) => {
             write_stmt_op_clamp(w, cfg, stmt)?;
         }
+        StatementData::OpSelect(_) => {
+            write_stmt_op_select(w, cfg, stmt)?;
+        }
         StatementData::OpFract(_) => {
             write_stmt_op_fract(w, cfg, stmt)?;
         }
@@ -596,6 +599,21 @@ fn write_stmt_op_clamp<W: Write>(w: &mut W, _cfg: &Cfg, stmt: Statement) -> Resu
     write_value(w, data.min())?;
     write!(w, ", ")?;
     write_value(w, data.max())?;
+    write!(w, ");")?;
+
+    Ok(())
+}
+
+fn write_stmt_op_select<W: Write>(w: &mut W, _cfg: &Cfg, stmt: Statement) -> Result {
+    let data = _cfg[stmt].expect_op_select();
+
+    write_local_binding_label(w, data.result())?;
+    write!(w, " = select(")?;
+    write_value(w, data.cond())?;
+    write!(w, ", ")?;
+    write_value(w, data.then_val())?;
+    write!(w, ", ")?;
+    write_value(w, data.else_val())?;
     write!(w, ");")?;
 
     Ok(())

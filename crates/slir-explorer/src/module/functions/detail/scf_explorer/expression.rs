@@ -68,6 +68,10 @@ pub fn Expression(expr_binding: slir::scf::Statement) -> impl IntoView {
             "clamp("<LocalBinding binding=op.value()/>", "<LocalBinding binding=op.min()/>", "<LocalBinding binding=op.max()/>")"
         }
         .into_any(),
+        ExpressionKind::OpSelect(op) => view! {
+            "select("<LocalBinding binding=op.cond()/>", "<LocalBinding binding=op.then_val()/>", "<LocalBinding binding=op.else_val()/>")"
+        }
+        .into_any(),
         ExpressionKind::OpFract(op) => view! {
             "fract("<LocalBinding binding=op.value()/>")"
         }

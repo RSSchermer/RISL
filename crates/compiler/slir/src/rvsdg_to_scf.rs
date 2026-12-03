@@ -324,6 +324,7 @@ impl<'a, 'b, 'c> RegionVisitor<'a, 'b, 'c> {
             OpFloor(op) => self.prepare_bind_intrinsic(node, op).apply(self),
             OpCeil(op) => self.prepare_bind_intrinsic(node, op).apply(self),
             OpClamp(op) => self.prepare_bind_intrinsic(node, op).apply(self),
+            OpSelect(op) => self.prepare_bind_intrinsic(node, op).apply(self),
             OpFract(op) => self.prepare_bind_intrinsic(node, op).apply(self),
             OpFusedMulAdd(op) => self.prepare_bind_intrinsic(node, op).apply(self),
             OpTrunc(op) => self.prepare_bind_intrinsic(node, op).apply(self),

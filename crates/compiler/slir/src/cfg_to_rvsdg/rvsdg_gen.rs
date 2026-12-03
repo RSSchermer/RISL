@@ -376,6 +376,7 @@ impl<'a> RegionBuilder<'a> {
             StatementData::OpFloor(op) => self.visit_intrinsic_op(op),
             StatementData::OpCeil(op) => self.visit_intrinsic_op(op),
             StatementData::OpClamp(op) => self.visit_intrinsic_op(op),
+            StatementData::OpSelect(op) => self.visit_intrinsic_op(op),
             StatementData::OpFract(op) => self.visit_intrinsic_op(op),
             StatementData::OpFusedMulAdd(op) => self.visit_intrinsic_op(op),
             StatementData::OpTrunc(op) => self.visit_intrinsic_op(op),

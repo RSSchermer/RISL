@@ -1017,6 +1017,7 @@ impl NodeLayout {
                 SimpleNode::OpFloor(_) => NodeContent::PlainText("floor".into()),
                 SimpleNode::OpCeil(_) => NodeContent::PlainText("ceil".into()),
                 SimpleNode::OpClamp(_) => NodeContent::PlainText("clamp".into()),
+                SimpleNode::OpSelect(_) => NodeContent::PlainText("select".into()),
                 SimpleNode::OpFract(_) => NodeContent::PlainText("fract".into()),
                 SimpleNode::OpFusedMulAdd(_) => NodeContent::PlainText("fma".into()),
                 SimpleNode::OpTrunc(_) => NodeContent::PlainText("trunc".into()),

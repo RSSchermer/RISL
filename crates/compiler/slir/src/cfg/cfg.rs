@@ -447,6 +447,15 @@ impl OpBinary {
     gen_intrinsic_result!();
 }
 
+pub type OpSelect = IntrinsicOp<intrinsic::OpSelect>;
+
+impl OpSelect {
+    gen_intrinsic_arg!(0, cond);
+    gen_intrinsic_arg!(1, then_val);
+    gen_intrinsic_arg!(2, else_val);
+    gen_intrinsic_result!();
+}
+
 pub type OpMax = IntrinsicOp<intrinsic::OpMax>;
 
 impl OpMax {
@@ -807,6 +816,7 @@ gen_statement_data! {
     OpOffsetSlice is_op_offset_slice_ptr expect_op_offset_slice_ptr "offset-slice-ptr",
     OpUnary is_op_unary expect_op_unary "unary",
     OpBinary is_op_binary expect_op_binary "binary",
+    OpSelect is_op_select expect_op_select "select",
     OpMax is_op_max expect_op_max "max",
     OpMin is_op_min expect_op_min "min",
     OpRoundToEven is_op_round_to_even expect_op_round_to_even "round-to-even",
@@ -1900,6 +1910,28 @@ impl Cfg {
             position,
             intrinsic::OpSaturate,
             [(value, "value")],
+        );
+
+        (stmt, result.unwrap())
+    }
+
+    pub fn add_stmt_op_select(
+        &mut self,
+        bb: BasicBlock,
+        position: BlockPosition,
+        cond: Value,
+        then_val: Value,
+        else_val: Value,
+    ) -> (Statement, LocalBinding) {
+        let (stmt, result) = self.add_stmt_intrinsic_op_internal(
+            bb,
+            position,
+            intrinsic::OpSelect,
+            [
+                (cond, "cond"),
+                (then_val, "then_val"),
+                (else_val, "else_val"),
+            ],
         );
 
         (stmt, result.unwrap())

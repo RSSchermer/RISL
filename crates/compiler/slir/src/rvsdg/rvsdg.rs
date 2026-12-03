@@ -1446,6 +1446,15 @@ impl OpBinary {
     gen_intrinsic_value_output!();
 }
 
+pub type OpSelect = IntrinsicNode<intrinsic::OpSelect>;
+
+impl OpSelect {
+    gen_intrinsic_value_input!(cond_input, 0);
+    gen_intrinsic_value_input!(then_val_input, 1);
+    gen_intrinsic_value_input!(else_val_input, 2);
+    gen_intrinsic_value_output!();
+}
+
 pub type OpMax = IntrinsicNode<intrinsic::OpMax>;
 
 impl OpMax {
@@ -2169,6 +2178,7 @@ gen_simple_node! {
     OpGetSliceOffset,
     OpUnary,
     OpBinary,
+    OpSelect,
     OpMax,
     OpMin,
     OpRoundToEven,
@@ -3537,6 +3547,21 @@ impl Rvsdg {
 
     pub fn add_op_ceil(&mut self, region: Region, input: ValueInput) -> Node {
         self.add_intrinsic_op(region, intrinsic::OpCeil, [input], None)
+    }
+
+    pub fn add_op_select(
+        &mut self,
+        region: Region,
+        cond: ValueInput,
+        then_val: ValueInput,
+        else_val: ValueInput,
+    ) -> Node {
+        self.add_intrinsic_op(
+            region,
+            intrinsic::OpSelect,
+            [cond, then_val, else_val],
+            None,
+        )
     }
 
     pub fn add_op_clamp(

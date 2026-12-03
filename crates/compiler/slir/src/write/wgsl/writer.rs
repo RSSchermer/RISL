@@ -9,8 +9,8 @@ use super::abi::{AbiLayouts, MemberKind};
 use crate::scf::{
     Alloca, Block, ExprBinding, Expression, ExpressionKind, GlobalPtr, If, IntrinsicOp,
     LocalBinding, LocalBindingKind, Loop, LoopControl, OpBinary, OpElementPtr, OpExtractElement,
-    OpExtractField, OpFieldPtr, OpLoad, OpMatrix, OpStore, OpUnary, OpVector, Return, Scf,
-    Statement, StatementKind, Switch,
+    OpExtractField, OpFieldPtr, OpLoad, OpMatrix, OpSelect, OpStore, OpUnary, OpVector, Return,
+    Scf, Statement, StatementKind, Switch,
 };
 use crate::ty::{ScalarKind, Struct, StructField, Type, TypeKind, VectorSize};
 use crate::{
@@ -1026,6 +1026,7 @@ impl WgslModuleWriter {
             ExpressionKind::OpFloor(op) => self.write_fn_like_intrinsic(cx, op, "floor"),
             ExpressionKind::OpCeil(op) => self.write_fn_like_intrinsic(cx, op, "ceil"),
             ExpressionKind::OpClamp(op) => self.write_fn_like_intrinsic(cx, op, "clamp"),
+            ExpressionKind::OpSelect(op) => self.write_expr_op_select(cx, op),
             ExpressionKind::OpFract(op) => self.write_fn_like_intrinsic(cx, op, "fract"),
             ExpressionKind::OpFusedMulAdd(op) => self.write_fn_like_intrinsic(cx, op, "fma"),
             ExpressionKind::OpTrunc(op) => self.write_fn_like_intrinsic(cx, op, "trunc"),
@@ -1203,6 +1204,18 @@ impl WgslModuleWriter {
             }
         }
 
+        self.w.push_str(")");
+    }
+
+    fn write_expr_op_select(&mut self, cx: Context, op: &OpSelect) {
+        self.w.push_str("select(");
+        self.write_local_value(cx, op.else_val(), InlineContext::None);
+        self.w.push_str(",");
+        self.write_optional_space();
+        self.write_local_value(cx, op.then_val(), InlineContext::None);
+        self.w.push_str(",");
+        self.write_optional_space();
+        self.write_local_value(cx, op.cond(), InlineContext::None);
         self.w.push_str(")");
     }
 

@@ -49,6 +49,7 @@ pub fn Statement(cfg: StoredValue<Cfg>, statement: slir::cfg::Statement) -> impl
         slir::cfg::StatementData::OpFloor(_) => view! { <OpFloor cfg statement/> }.into_any(),
         slir::cfg::StatementData::OpCeil(_) => view! { <OpCeil cfg statement/> }.into_any(),
         slir::cfg::StatementData::OpClamp(_) => view! { <OpClamp cfg statement/> }.into_any(),
+        slir::cfg::StatementData::OpSelect(_) => view! { <OpSelect cfg statement/> }.into_any(),
         slir::cfg::StatementData::OpFract(_) => view! { <OpFract cfg statement/> }.into_any(),
         slir::cfg::StatementData::OpFusedMulAdd(_) => {
             view! { <OpFusedMulAdd cfg statement/> }.into_any()
@@ -396,6 +397,20 @@ pub fn OpClamp(cfg: StoredValue<Cfg>, statement: slir::cfg::Statement) -> impl I
 
     view! {
         <Value cfg value=binding.into()/>" = clamp("<Value cfg value/>", "<Value cfg value=min/>", "<Value cfg value=max/>")"
+    }
+}
+
+#[component]
+pub fn OpSelect(cfg: StoredValue<Cfg>, statement: slir::cfg::Statement) -> impl IntoView {
+    let cfg_value = cfg.read_value();
+    let stmt = cfg_value[statement].expect_op_select();
+    let cond = stmt.cond();
+    let then_val = stmt.then_val();
+    let else_val = stmt.else_val();
+    let binding = stmt.result();
+
+    view! {
+        <Value cfg value=binding.into()/>" = select("<Value cfg value=cond/>", "<Value cfg value=then_val/>", "<Value cfg value=else_val/>")"
     }
 }
 

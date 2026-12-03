@@ -256,6 +256,7 @@ impl RegionIdentityChecker {
             (OpFloor(n0), OpFloor(n1)) => n0.intrinsic() == n1.intrinsic(),
             (OpCeil(n0), OpCeil(n1)) => n0.intrinsic() == n1.intrinsic(),
             (OpClamp(n0), OpClamp(n1)) => n0.intrinsic() == n1.intrinsic(),
+            (OpSelect(n0), OpSelect(n1)) => n0.intrinsic() == n1.intrinsic(),
             (OpFract(n0), OpFract(n1)) => n0.intrinsic() == n1.intrinsic(),
             (OpFusedMulAdd(n0), OpFusedMulAdd(n1)) => n0.intrinsic() == n1.intrinsic(),
             (OpTrunc(n0), OpTrunc(n1)) => n0.intrinsic() == n1.intrinsic(),
