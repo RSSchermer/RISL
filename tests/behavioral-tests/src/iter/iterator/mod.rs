@@ -2,6 +2,7 @@ mod advance_by;
 mod all;
 mod any;
 mod count;
+mod find;
 mod fold;
 mod for_each;
 mod is_partitioned;
