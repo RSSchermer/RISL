@@ -10,6 +10,7 @@ mod is_partitioned;
 mod last;
 mod nth;
 mod partition_in_place;
+mod position;
 mod reduce;
 mod size_hint;
 mod try_find;
