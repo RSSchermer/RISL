@@ -8,6 +8,7 @@
     iter_intersperse,
     iter_is_partitioned,
     iter_partition_in_place,
+    iterator_try_reduce,
     step_trait,
     exact_size_is_empty
 )]

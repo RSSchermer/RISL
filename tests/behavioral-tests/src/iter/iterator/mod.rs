@@ -10,6 +10,7 @@ mod reduce;
 mod size_hint;
 mod try_fold;
 mod try_for_each;
+mod try_reduce;
 
 use risl::gpu;
 
