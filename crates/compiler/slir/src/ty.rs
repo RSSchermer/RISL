@@ -565,7 +565,15 @@ impl EnumDiscriminant {
     }
 
     pub fn to_i32(&self) -> i32 {
-        self.value as i32
+        if self.ty.signed {
+            match self.ty.size {
+                IntSize::I8 => self.value as i8 as i32,
+                IntSize::I16 => self.value as i16 as i32,
+                _ => self.value as i32,
+            }
+        } else {
+            self.value as i32
+        }
     }
 
     pub fn backend_bytes(&self) -> Vec<u8> {
@@ -1267,6 +1275,38 @@ impl Deref for KindRef<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_discriminant_backend_sign_extension() {
+        for (size, value, expected) in [
+            (IntSize::I8, 0xff, -1i32),
+            (IntSize::I8, 0x80, -128),
+            (IntSize::I8, 0x7f, 127),
+            (IntSize::I16, 0xffff, -1),
+            (IntSize::I16, 0x8000, -32768),
+            (IntSize::I16, 0x7fff, 32767),
+            (IntSize::I32, 0xffffffff, -1),
+        ] {
+            let discriminant = EnumDiscriminant {
+                value,
+                ty: Int { size, signed: true },
+            };
+
+            assert_eq!(discriminant.to_i32(), expected);
+            assert_eq!(discriminant.backend_bytes(), expected.to_le_bytes());
+
+            let unsigned = EnumDiscriminant {
+                ty: Int {
+                    size,
+                    signed: false,
+                },
+                ..discriminant
+            };
+
+            assert_eq!(unsigned.to_u32(), value as u32);
+            assert_eq!(unsigned.backend_bytes(), (value as u32).to_le_bytes());
+        }
+    }
 
     #[test]
     fn test_niche_discriminant_pointer() {

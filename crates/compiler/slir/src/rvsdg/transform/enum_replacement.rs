@@ -13,7 +13,7 @@ use internment::Intern;
 use crate::rvsdg::{
     Connectivity, Node, NodeKind, Region, Rvsdg, SimpleNode, ValueInput, ValueOrigin, ValueUser,
 };
-use crate::ty::{Type, TypeKind, TypeRegistry};
+use crate::ty::{EnumDiscriminant, Type, TypeKind, TypeRegistry};
 use crate::{AllocId, Allocation, Constant, Module, ty};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -619,12 +619,15 @@ impl<'a> EnumReplacer<'a> {
 
         let enum_kind = self.ty.kind(self.enum_ty);
         let enum_data = enum_kind.expect_enum();
-        let discr_ty = enum_data.discriminant_ty.backend_ty();
-        let discriminant = enum_data.variants[variant_index as usize].discriminant;
+        let discriminant = EnumDiscriminant {
+            value: enum_data.variants[variant_index as usize].discriminant,
+            ty: enum_data.discriminant_ty,
+        };
+        let discr_ty = discriminant.backend_ty();
 
         let discr_node = match discr_ty {
-            ty::TY_U32 => self.rvsdg.add_const_u32(region, discriminant as u32),
-            ty::TY_I32 => self.rvsdg.add_const_i32(region, discriminant as i32),
+            ty::TY_U32 => self.rvsdg.add_const_u32(region, discriminant.to_u32()),
+            ty::TY_I32 => self.rvsdg.add_const_i32(region, discriminant.to_i32()),
             _ => panic!(
                 "unsupported backend type for enum discriminant: {:?}",
                 discr_ty
