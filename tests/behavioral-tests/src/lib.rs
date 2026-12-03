@@ -9,6 +9,7 @@
     iter_is_partitioned,
     iter_partition_in_place,
     iterator_try_reduce,
+    try_find,
     step_trait,
     exact_size_is_empty
 )]

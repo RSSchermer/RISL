@@ -12,6 +12,7 @@ mod nth;
 mod partition_in_place;
 mod reduce;
 mod size_hint;
+mod try_find;
 mod try_fold;
 mod try_for_each;
 mod try_reduce;
