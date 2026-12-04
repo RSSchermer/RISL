@@ -4,7 +4,7 @@ use std::io::Write;
 use std::ops::Deref;
 use std::path::Path;
 
-use rustc_public::abi::{FnAbi, Scalar, ValueAbi, VariantsShape};
+use rustc_public::abi::{FnAbi, Scalar, ValueAbi};
 use rustc_public::mir::mono::Instance;
 use rustc_public::target::MachineSize;
 use rustc_public::ty::{Align, Span, VariantIdx};
@@ -285,11 +285,7 @@ pub trait BuilderMethods<'a>:
             "cannot directly copy into unsized values"
         );
 
-        // TODO: the test for the type not being an enum is a temporary fix. We should probably
-        // modify is_backend_immediate to reject enum types instead.
-        if self.is_backend_immediate(&layout)
-            && !matches!(layout.layout.variants, VariantsShape::Multiple { .. })
-        {
+        if self.is_backend_immediate(&layout) && !layout.requires_variant_representation() {
             let temp = self.load_operand(&src.with_type(layout.clone()));
 
             temp.val.store(self, &dst.with_type(layout.clone()));

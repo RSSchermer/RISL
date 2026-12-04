@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 use rustc_middle::bug;
 use rustc_public::abi::{
     FieldsShape, FloatLength, FnAbi, IntegerLength, PassMode, Primitive, TagEncoding, ValueAbi,
-    VariantsShape, WrappingRange,
+    VariantsShape,
 };
 use rustc_public::mir::alloc::{AllocId, GlobalAlloc};
 use rustc_public::mir::mono::{Instance, StaticDef};
@@ -316,10 +316,11 @@ impl<'a, 'tcx> CodegenContext<'a, 'tcx> {
             return ty;
         }
 
-        // Handle enums before scalar primitives, as there enum types that cam present as scalar
-        // primitives (e.g. an Option<T> where T has a "niche"), but we want to explicitly pass
-        // those to SLIR as enums regardless.
-        if let VariantsShape::Multiple { variants, .. } = &layout.layout.variants {
+        // Payload-bearing enums need explicit variants even when rustc uses a scalar niche.
+        // Fieldless enums with scalar layouts can use the scalar registration below.
+        if let VariantsShape::Multiple { variants, .. } = &layout.layout.variants
+            && layout.requires_variant_representation()
+        {
             return self.register_enum(variants, layout);
         }
 
@@ -464,16 +465,7 @@ impl<'a, 'tcx> CodegenContext<'a, 'tcx> {
     }
 
     fn resolve_scalar_ty(&self, scalar: abi::Scalar, layout: &TyAndLayout) -> slir::ty::Type {
-        if matches!(
-            scalar,
-            abi::Scalar::Initialized {
-                value: Primitive::Int {
-                    length: IntegerLength::I8,
-                    signed: false
-                },
-                valid_range: WrappingRange { start: 0, end: 1 }
-            }
-        ) {
+        if layout.scalar_is_bool(scalar) {
             return slir::ty::TY_BOOL;
         }
 
@@ -1016,7 +1008,7 @@ impl<'a, 'tcx> ConstCodegenMethods for CodegenContext<'a, 'tcx> {
     }
 
     fn const_i8(&self, i: i8) -> Self::Value {
-        todo!()
+        slir::cfg::Value::InlineConst(slir::cfg::InlineConst::I32(i as i32)).into()
     }
 
     fn const_i16(&self, i: i16) -> Self::Value {

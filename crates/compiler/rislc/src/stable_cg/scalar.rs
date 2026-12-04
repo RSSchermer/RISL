@@ -1,6 +1,6 @@
 use rustc_middle::bug;
 use rustc_public::abi;
-use rustc_public::abi::{FloatLength, IntegerLength, Primitive, WrappingRange};
+use rustc_public::abi::{FloatLength, Primitive};
 use rustc_public::mir::alloc::AllocId;
 use rustc_public::target::MachineInfo;
 use rustc_public::ty::{Allocation, Prov, RigidTy, TyKind};
@@ -38,23 +38,12 @@ impl Scalar {
             "not enough data in allocation to satisfy the size requirements of the scalar ABI",
         );
 
-        if matches!(
-            abi,
-            abi::Scalar::Initialized {
-                value: Primitive::Int {
-                    length: IntegerLength::I8,
-                    signed: false
-                },
-                valid_range: WrappingRange { start: 0, end: 1 }
-            }
-        ) {
+        if layout.scalar_is_bool(abi) {
             return Scalar::Bool(data == 1);
         }
 
         match abi.primitive() {
-            Primitive::Int { signed: true, .. } => {
-                Scalar::I32(i32::from_ne_bytes((data as u32).to_ne_bytes()))
-            }
+            Primitive::Int { signed: true, .. } => Scalar::I32(abi.sign_extend(data) as i32),
             Primitive::Int { signed: false, .. } => Scalar::U32(data as u32),
             Primitive::Float {
                 length: FloatLength::F32,

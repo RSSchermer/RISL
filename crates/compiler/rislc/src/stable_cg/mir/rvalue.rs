@@ -650,9 +650,22 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
 
             mir::Rvalue::Use(operand) => self.codegen_operand(bx, operand),
             mir::Rvalue::Repeat(..) => bug!("{rvalue:?} in codegen_rvalue_operand"),
-            mir::Rvalue::Aggregate(_, fields) => {
+            mir::Rvalue::Aggregate(kind, fields) => {
                 let ty = rvalue.ty(self.mir.locals()).unwrap();
                 let layout = TyAndLayout::expect_from_ty(ty);
+
+                if layout.is_scalar_enum() {
+                    let mir::AggregateKind::Adt(_, variant, ..) = kind else {
+                        bug!("expected enum aggregate");
+                    };
+                    let ty = bx.immediate_backend_type(&layout);
+                    let value = bx.const_uint_big(ty, layout.scalar_enum_discriminant(*variant));
+
+                    return OperandRef {
+                        val: OperandValue::Immediate(value),
+                        layout,
+                    };
+                }
 
                 // `rvalue_creates_operand` has arranged that we only get here if
                 // we can build the aggregate immediate from the field immediates.

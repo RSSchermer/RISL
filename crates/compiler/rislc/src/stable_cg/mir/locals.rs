@@ -124,7 +124,7 @@ pub(super) fn needs_alloca<'a, Bx: BuilderMethods<'a>>(
 }
 
 fn ty_contains_enum(ty_layout: &TyAndLayout) -> bool {
-    if ty_layout.layout.is_1zst() {
+    if ty_layout.layout.is_1zst() || ty_layout.is_scalar_enum() {
         return false;
     }
 

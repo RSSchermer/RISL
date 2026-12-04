@@ -4,6 +4,7 @@ use std::mem;
 use rustc_middle::bug;
 use rustc_public::abi::{
     FieldsShape, IntegerLength, LayoutShape, Primitive, Scalar, ValueAbi, VariantsShape,
+    WrappingRange,
 };
 use rustc_public::target::{MachineInfo, MachineSize};
 use rustc_public::ty::{Region, RegionKind, RigidTy, Ty, TyKind, UintTy, VariantIdx};
@@ -17,6 +18,48 @@ pub struct TyAndLayout {
 }
 
 impl TyAndLayout {
+    pub fn is_scalar_enum(&self) -> bool {
+        matches!(self.layout.abi, ValueAbi::Scalar(_))
+            && matches!(self.layout.variants, VariantsShape::Multiple { .. })
+            && matches!(self.ty.kind(), TyKind::RigidTy(RigidTy::Adt(def, _))
+                if def.kind().is_enum()
+                    && def.variants_iter().all(|variant| variant.fields().is_empty()))
+    }
+
+    pub fn requires_variant_representation(&self) -> bool {
+        matches!(self.layout.variants, VariantsShape::Multiple { .. }) && !self.is_scalar_enum()
+    }
+
+    pub fn scalar_enum_discriminant(&self, variant: VariantIdx) -> u128 {
+        assert!(self.is_scalar_enum());
+
+        let TyKind::RigidTy(RigidTy::Adt(def, _)) = self.ty.kind() else {
+            unreachable!();
+        };
+        let ValueAbi::Scalar(scalar) = self.layout.abi else {
+            unreachable!();
+        };
+
+        scalar.sign_extend(def.discriminant_for_variant(variant).val)
+    }
+
+    pub fn scalar_is_bool(&self, scalar: Scalar) -> bool {
+        // Keep fieldless enum tags as integers, even when their valid range is just 0..=1.
+        matches!(
+            scalar,
+            Scalar::Initialized {
+                value: Primitive::Int {
+                    length: IntegerLength::I8,
+                    signed: false
+                },
+                valid_range: WrappingRange { start: 0, end: 1 },
+            }
+        ) && !self
+            .clone()
+            .unpack_immediate_or_scalar_pair()
+            .is_scalar_enum()
+    }
+
     pub fn expect_from_ty(ty: Ty) -> Self {
         let layout = ty
             .layout()
@@ -256,6 +299,20 @@ pub trait ScalarExt {
     fn primitive(&self) -> &Primitive;
 
     fn size(&self, target: &MachineInfo) -> MachineSize;
+
+    fn sign_extend(&self, bits: u128) -> u128 {
+        if let Primitive::Int {
+            length,
+            signed: true,
+        } = self.primitive()
+        {
+            let shift = 128 - length.bits();
+
+            ((bits << shift) as i128 >> shift) as u128
+        } else {
+            bits
+        }
+    }
 }
 
 impl ScalarExt for Scalar {

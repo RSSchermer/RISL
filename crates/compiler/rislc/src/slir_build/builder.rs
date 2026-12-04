@@ -6,9 +6,7 @@ use std::{io, mem};
 
 use rustc_middle::bug;
 use rustc_public::abi;
-use rustc_public::abi::{
-    ArgAbi, FnAbi, IntegerLength, PassMode, Primitive, ValueAbi, VariantsShape,
-};
+use rustc_public::abi::{ArgAbi, FnAbi, IntegerLength, PassMode, Primitive, ValueAbi};
 use rustc_public::mir::mono::{Instance, StaticDef};
 use rustc_public::target::MachineSize;
 use rustc_public::ty::{Align, IntTy, RigidTy, Span, TyKind, VariantIdx};
@@ -758,9 +756,7 @@ impl<'a, 'tcx> BuilderMethods<'a> for Builder<'a, 'tcx> {
             return OperandRef::zero_sized(place.layout.clone());
         }
 
-        let val = if place.val.llextra.is_some()
-            || matches!(place.layout.layout.variants, VariantsShape::Multiple { .. })
-        {
+        let val = if place.val.llextra.is_some() || place.layout.requires_variant_representation() {
             OperandValue::Ref(place.val)
         } else if self.is_backend_immediate(&place.layout) {
             let llval = self.load(

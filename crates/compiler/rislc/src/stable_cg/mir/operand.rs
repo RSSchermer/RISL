@@ -178,13 +178,12 @@ impl<'a, V: CodegenObject> OperandRef<V> {
         let ty = val.ty();
         let layout = TyAndLayout::expect_from_ty(ty);
         let alloc_align = alloc.align;
-        let is_multivariant = matches!(layout.layout.variants, VariantsShape::Multiple { .. });
 
         assert!(alloc_align >= layout.layout.abi_align);
 
         let machine_info = MachineInfo::target();
 
-        if !is_multivariant {
+        if !layout.requires_variant_representation() {
             match layout.layout.abi.clone() {
                 ValueAbi::Scalar(abi) => {
                     let size = abi.size(&machine_info);

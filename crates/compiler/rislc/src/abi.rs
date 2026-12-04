@@ -10,14 +10,22 @@ use rustc_middle::ty::{Ty, TyCtxt, TyKind};
 use rustc_middle::util::Providers;
 use rustc_target::callconv::{ArgAbi, ArgAttributes, FnAbi, PassMode};
 
+fn is_scalar_enum(layout: &TyAndLayout<'_>) -> bool {
+    matches!(layout.backend_repr, BackendRepr::Scalar(_))
+        && matches!(layout.layout.variants(), Variants::Multiple { .. })
+        && matches!(layout.ty.kind(), TyKind::Adt(def, _) if def.is_enum()
+            && def.variants().iter().all(|variant| variant.fields.is_empty()))
+}
+
 pub fn provide(providers: &mut Providers) {
     // rustc generally passes ADT's indirectly, but makes an exception for enums where all variants
     // have at most one scalar field and the enum uses a niche rather than a separate discriminant
     // (i.e. `Option<&T>`); in these cases the default `FnAbi` will want to pass such a value in
     // "direct mode" and as a scalar. However, for our implementation strategy of enums (without
     // type casting, null pointers or variable pointers) we want all enums in the function address
-    // space to be behind an alloca and all interactions to be through pointers. We therefore adjust
-    // such `FnAbi`s to always pass enum types in "indirect" mode.
+    // space to be behind an alloca and all interactions to be through pointers. Fieldless enums
+    // with scalar layouts do not need payload pointers and can retain their scalar representation.
+    // We adjust the remaining enum types to use "indirect" mode.
 
     fn adjust_fn_abi<'tcx>(
         tcx: TyCtxt<'tcx>,
@@ -31,6 +39,7 @@ pub fn provide(providers: &mut Providers) {
             }
 
             if matches!(arg.layout.layout.variants(), Variants::Multiple { .. })
+                && !is_scalar_enum(&arg.layout)
                 && !arg.layout.is_1zst()
                 && !matches!(arg.mode, PassMode::Indirect { .. } | PassMode::Ignore)
             {
@@ -142,9 +151,10 @@ pub fn provide(providers: &mut Providers) {
 
         let mut layout = (rustc_interface::DEFAULT_QUERY_PROVIDERS.layout_of)(tcx, query)?;
 
-        // SLIR keeps multi-variant enums explicit, even when rustc can encode them in a scalar
+        // SLIR keeps payload-bearing enums explicit, even when rustc can encode them in a scalar
         // niche. Do not let enclosing structs and tuples inherit that scalar representation.
         if matches!(layout.layout.variants(), Variants::Multiple { .. })
+            && !is_scalar_enum(&layout)
             && matches!(
                 layout.backend_repr,
                 BackendRepr::Scalar(_) | BackendRepr::ScalarPair(..)

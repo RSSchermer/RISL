@@ -1,5 +1,5 @@
 use rustc_middle::bug;
-use rustc_public::abi::{FieldsShape, ValueAbi, VariantsShape};
+use rustc_public::abi::{FieldsShape, Primitive, ValueAbi, VariantsShape};
 use rustc_public::mir;
 use rustc_public::mir::Mutability;
 use rustc_public::ty::{Align, RigidTy, Ty, TyKind, VariantIdx};
@@ -9,7 +9,7 @@ use tracing::instrument;
 
 use super::operand::OperandValue;
 use super::{FunctionCx, LocalRef};
-use crate::stable_cg::layout::TyAndLayout;
+use crate::stable_cg::layout::{ScalarExt, TyAndLayout};
 use crate::stable_cg::traits::*;
 
 /// The location and extra runtime properties of the place.
@@ -261,6 +261,19 @@ impl<'a, V: CodegenObject> PlaceRef<V> {
 
                 bx.const_uint_big(cast_to, discriminant)
             }
+            VariantsShape::Multiple { .. } if self.layout.is_scalar_enum() => {
+                let ValueAbi::Scalar(scalar) = self.layout.layout.abi else {
+                    bug!("expected scalar enum layout");
+                };
+                let value = bx.load_operand(self).immediate();
+                let cast_to = bx.immediate_backend_type(&TyAndLayout::expect_from_ty(cast_to));
+
+                bx.intcast(
+                    value,
+                    cast_to,
+                    matches!(scalar.primitive(), Primitive::Int { signed: true, .. }),
+                )
+            }
             VariantsShape::Multiple { .. } => bx.get_discriminant(self.val.llval),
         }
     }
@@ -275,6 +288,13 @@ impl<'a, V: CodegenObject> PlaceRef<V> {
         match self.layout.layout.variants {
             VariantsShape::Empty => bug!("cannot set discriminant on a type without variants"),
             VariantsShape::Single { index } => assert_eq!(index, variant_index),
+            VariantsShape::Multiple { .. } if self.layout.is_scalar_enum() => {
+                let ty = bx.immediate_backend_type(&self.layout);
+                let discriminant =
+                    bx.const_uint_big(ty, self.layout.scalar_enum_discriminant(variant_index));
+
+                bx.store(discriminant, self.val.llval);
+            }
             VariantsShape::Multiple { .. } => {
                 bx.set_discriminant(self.val.llval, variant_index);
             }
@@ -296,7 +316,9 @@ impl<'a, V: CodegenObject> PlaceRef<V> {
             VariantsShape::Multiple { .. } => {
                 let mut downcast = (*self).clone();
 
-                downcast.val.llval = bx.ptr_variant_ptr(self.val.llval, variant_index);
+                if !self.layout.is_scalar_enum() {
+                    downcast.val.llval = bx.ptr_variant_ptr(self.val.llval, variant_index);
+                }
                 downcast.layout = downcast.layout.for_variant(variant_index);
 
                 downcast
