@@ -373,19 +373,19 @@ impl<'a, 'tcx> BuilderMethods<'a> for Builder<'a, 'tcx> {
 
             if is_pointer_size {
                 // Adjust the case value if the pointer-size is not 32 bits.
-                if signed {
-                    let source_size = match length {
-                        IntegerLength::I16 => slir::ty::IntSize::I16,
-                        IntegerLength::I32 => slir::ty::IntSize::I32,
-                        IntegerLength::I64 => slir::ty::IntSize::I64,
-                        _ => unreachable!("not a valid pointer size"),
-                    };
+                let source_size = match length {
+                    IntegerLength::I16 => slir::ty::IntSize::I16,
+                    IntegerLength::I32 => slir::ty::IntSize::I32,
+                    IntegerLength::I64 => slir::ty::IntSize::I64,
+                    _ => unreachable!("not a valid pointer size"),
+                };
 
+                if signed {
                     case = case.try_cast_i32(source_size).expect(
                         "earlier checks should not allow static isize values to overflow i32",
                     );
                 } else {
-                    case = case.try_cast_u32().expect(
+                    case = case.try_cast_u32(source_size).expect(
                         "earlier checks should not allow static usize values to overflow u32",
                     );
                 }
