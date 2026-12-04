@@ -202,13 +202,16 @@ impl TyAndLayout {
         (part_0, part_1)
     }
 
-    /// If the type is a new-type struct that wraps a scalar or scalar-pair value, unpacks the
+    /// If the type is a single-field aggregate wrapping a scalar or scalar-pair value, unpacks the
     /// layout to the underlying scalar or scalar-pair value.
     pub fn unpack_immediate_or_scalar_pair(mut self) -> TyAndLayout {
         while matches!(
             self.layout.abi,
             ValueAbi::Scalar(_) | ValueAbi::ScalarPair(..)
-        ) && self.ty.kind().is_struct()
+        ) && matches!(
+            self.ty.kind(),
+            TyKind::RigidTy(RigidTy::Adt(..) | RigidTy::Closure(..) | RigidTy::Tuple(..))
+        ) && matches!(self.layout.variants, VariantsShape::Single { .. })
         {
             let mut non_zst_fields: SmallVec<[Self; 2]> = (0..self.layout.fields.count())
                 .map(|i| self.field(i))
