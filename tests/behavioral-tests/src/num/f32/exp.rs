@@ -24,8 +24,12 @@ test_runner! {
 async fn run() -> Result<(), Box<dyn Error>> {
     let runner = Runner::init().await?;
 
-    assert_eq!(runner.run(0.0).await?, 1.0);
-    assert_eq!(runner.run(1.0).await?, std::f32::consts::E);
+    // Allow small floating-point differences between GPU implementations.
+    let result = runner.run(0.0).await?;
+    assert!((result - 1.0).abs() < 1e-6);
+
+    let result = runner.run(1.0).await?;
+    assert!((result - std::f32::consts::E).abs() < 1e-6);
 
     Ok(())
 }

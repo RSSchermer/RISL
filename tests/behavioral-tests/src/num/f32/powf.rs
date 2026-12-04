@@ -26,9 +26,15 @@ test_runner! {
 async fn run() -> Result<(), Box<dyn Error>> {
     let runner = Runner::init().await?;
 
-    assert_eq!(runner.run(2.0, 3.0).await?, 8.0);
-    assert_eq!(runner.run(9.0, 0.5).await?, 3.0);
-    assert_eq!(runner.run(5.0, 0.0).await?, 1.0);
+    // Allow small floating-point differences between GPU implementations.
+    let result = runner.run(2.0, 3.0).await?;
+    assert!((result - 8.0).abs() < 1e-6);
+
+    let result = runner.run(9.0, 0.5).await?;
+    assert!((result - 3.0).abs() < 1e-6);
+
+    let result = runner.run(5.0, 0.0).await?;
+    assert!((result - 1.0).abs() < 1e-6);
 
     Ok(())
 }
