@@ -1055,7 +1055,15 @@ impl<'a, 'tcx> BuilderMethods<'a> for Builder<'a, 'tcx> {
         then_val: Self::Value,
         else_val: Self::Value,
     ) -> Self::Value {
-        todo!()
+        let (_, result) = self.cfg.borrow_mut().add_stmt_op_select(
+            self.basic_block,
+            BlockPosition::Append,
+            cond.expect_value(),
+            then_val.expect_value(),
+            else_val.expect_value(),
+        );
+
+        result.into()
     }
 
     fn extract_element(&mut self, vec: Self::Value, idx: Self::Value) -> Self::Value {
