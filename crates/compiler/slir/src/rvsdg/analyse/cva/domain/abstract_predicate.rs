@@ -1,5 +1,17 @@
 use super::{AbstractBool, AbstractI32, AbstractU32};
 use crate::BranchCase;
+use crate::ty::Int;
+
+fn normalize_switch_cases(cases: &[BranchCase], encoding: Int) -> Vec<BranchCase> {
+    cases
+        .iter()
+        .map(|&case| {
+            // Keep unreachable cases in place so branch indices and first-match order are stable.
+            case.try_cast_normalized(encoding)
+                .unwrap_or_else(|_| BranchCase::from(u128::MAX))
+        })
+        .collect()
+}
 
 /// A (possibly constrained) branch-selector predicate value.
 ///
@@ -44,9 +56,15 @@ impl AbstractPredicate {
         }
     }
 
-    /// Returns the possible branch indices when comparing a signed integer with `cases`.
+    /// Returns the possible branch indices when comparing a signed integer with `cases`,
+    /// interpreting the cases using `encoding`.
     /// The default branch has index `cases.len()`; duplicate cases select their first occurrence.
-    pub fn abstract_from_case_i32(value: &AbstractI32, cases: &[BranchCase]) -> Self {
+    pub fn abstract_from_case_i32(
+        value: &AbstractI32,
+        cases: &[BranchCase],
+        encoding: Int,
+    ) -> Self {
+        let cases = normalize_switch_cases(cases, encoding);
         let mut branches = Vec::new();
 
         for (index, &case) in cases.iter().enumerate() {
@@ -57,16 +75,22 @@ impl AbstractPredicate {
             }
         }
 
-        if !value.exclude_cases(cases).is_bottom() {
+        if !value.exclude_cases(&cases).is_bottom() {
             branches.push(cases.len() as u32);
         }
 
         Self::from_values(branches)
     }
 
-    /// Returns the possible branch indices when comparing an unsigned integer with `cases`.
+    /// Returns the possible branch indices when comparing an unsigned integer with `cases`,
+    /// interpreting the cases using `encoding`.
     /// The default branch has index `cases.len()`; duplicate cases select their first occurrence.
-    pub fn abstract_from_case_u32(value: &AbstractU32, cases: &[BranchCase]) -> Self {
+    pub fn abstract_from_case_u32(
+        value: &AbstractU32,
+        cases: &[BranchCase],
+        encoding: Int,
+    ) -> Self {
+        let cases = normalize_switch_cases(cases, encoding);
         let mut branches = Vec::new();
 
         for (index, &case) in cases.iter().enumerate() {
@@ -77,7 +101,7 @@ impl AbstractPredicate {
             }
         }
 
-        if !value.exclude_cases(cases).is_bottom() {
+        if !value.exclude_cases(&cases).is_bottom() {
             branches.push(cases.len() as u32);
         }
 
@@ -209,8 +233,8 @@ impl AbstractPredicate {
     }
 
     /// Returns the `i32` values compatible with the abstract conversion of this value to an
-    /// `i32` value using the given `cases` list, and compatible with the initial constraints on the
-    /// target value as represented by `value`.
+    /// `i32` value using the given `cases` list interpreted using `encoding`, and compatible with
+    /// the initial constraints on the target value as represented by `value`.
     ///
     /// We pass in the original constraints on the target as an argument here, rather than first
     /// deriving the constraints implied by the conversion of the predicate value, then intersecting
@@ -220,11 +244,17 @@ impl AbstractPredicate {
     /// the maximum interval budget, we would need to fall back to a conservative overapproximation.
     /// Involving the prior constraints on the target value allows us to avoid this fallback in some
     /// instances.
-    pub fn abstract_to_i32(&self, value: &AbstractI32, cases: &[BranchCase]) -> AbstractI32 {
+    pub fn abstract_to_i32(
+        &self,
+        value: &AbstractI32,
+        cases: &[BranchCase],
+        encoding: Int,
+    ) -> AbstractI32 {
         let Self::Set(branches) = self else {
             return value.clone();
         };
 
+        let cases = normalize_switch_cases(cases, encoding);
         let mut result = AbstractI32::bottom();
 
         for &branch in branches {
@@ -242,7 +272,7 @@ impl AbstractPredicate {
                     AbstractI32::bottom()
                 }
             } else {
-                value.exclude_cases(cases)
+                value.exclude_cases(&cases)
             };
 
             result = result.join(&branch_value);
@@ -252,8 +282,8 @@ impl AbstractPredicate {
     }
 
     /// Returns the `u32` values compatible with the abstract conversion of this value to an
-    /// `u32` value using the given `cases` list, and compatible with the initial constraints on the
-    /// target value as represented by `value`.
+    /// `u32` value using the given `cases` list interpreted using `encoding`, and compatible with
+    /// the initial constraints on the target value as represented by `value`.
     ///
     /// We pass in the original constraints on the target as an argument here, rather than first
     /// deriving the constraints implied by the conversion of the predicate value, then intersecting
@@ -263,11 +293,17 @@ impl AbstractPredicate {
     /// the maximum interval budget, we would need to fall back to a conservative overapproximation.
     /// Involving the prior constraints on the target value allows us to avoid this fallback in some
     /// instances.
-    pub fn abstract_to_u32(&self, value: &AbstractU32, cases: &[BranchCase]) -> AbstractU32 {
+    pub fn abstract_to_u32(
+        &self,
+        value: &AbstractU32,
+        cases: &[BranchCase],
+        encoding: Int,
+    ) -> AbstractU32 {
         let Self::Set(branches) = self else {
             return value.clone();
         };
 
+        let cases = normalize_switch_cases(cases, encoding);
         let mut result = AbstractU32::bottom();
 
         for &branch in branches {
@@ -285,7 +321,7 @@ impl AbstractPredicate {
                     AbstractU32::bottom()
                 }
             } else {
-                value.exclude_cases(cases)
+                value.exclude_cases(&cases)
             };
 
             result = result.join(&branch_value);
@@ -298,6 +334,7 @@ impl AbstractPredicate {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ty::IntSize;
 
     #[test]
     fn abstract_from_bool() {
@@ -329,24 +366,30 @@ mod tests {
         ];
 
         assert_eq!(
-            AbstractPredicate::abstract_from_case_i32(&AbstractI32::from_constant(-1), &cases),
+            AbstractPredicate::abstract_from_case_i32(
+                &AbstractI32::from_constant(-1),
+                &cases,
+                Int::I32
+            ),
             AbstractPredicate::from_constant(0)
         );
         assert_eq!(
             AbstractPredicate::abstract_from_case_i32(
                 &AbstractI32::from_intervals([-1..=2]),
-                &cases
+                &cases,
+                Int::I32,
             ),
             AbstractPredicate::from_values([0, 1, 4])
         );
         assert_eq!(
-            AbstractPredicate::abstract_from_case_i32(&AbstractI32::bottom(), &cases),
+            AbstractPredicate::abstract_from_case_i32(&AbstractI32::bottom(), &cases, Int::I32),
             AbstractPredicate::bottom()
         );
         assert_eq!(
             AbstractPredicate::abstract_from_case_i32(
                 &AbstractI32::top(),
                 &[BranchCase::from(i32::MIN)],
+                Int::I32,
             ),
             AbstractPredicate::from_values([0, 1])
         );
@@ -354,6 +397,7 @@ mod tests {
             AbstractPredicate::abstract_from_case_i32(
                 &AbstractI32::from_intervals([0..=4]),
                 &[0i32, 1, 2, 3, 4].map(BranchCase::from),
+                Int::I32,
             ),
             AbstractPredicate::from_values(0..=4)
         );
@@ -369,28 +413,34 @@ mod tests {
         ];
 
         assert_eq!(
-            AbstractPredicate::abstract_from_case_u32(&AbstractU32::from_constant(1), &cases),
+            AbstractPredicate::abstract_from_case_u32(
+                &AbstractU32::from_constant(1),
+                &cases,
+                Int::U32
+            ),
             AbstractPredicate::from_constant(0)
         );
         assert_eq!(
             AbstractPredicate::abstract_from_case_u32(
                 &AbstractU32::from_intervals([0..=3]),
-                &cases
+                &cases,
+                Int::U32,
             ),
             AbstractPredicate::from_values([0, 1, 4])
         );
         assert_eq!(
-            AbstractPredicate::abstract_from_case_u32(&AbstractU32::bottom(), &cases),
+            AbstractPredicate::abstract_from_case_u32(&AbstractU32::bottom(), &cases, Int::U32),
             AbstractPredicate::bottom()
         );
         assert_eq!(
-            AbstractPredicate::abstract_from_case_u32(&AbstractU32::top(), &[]),
+            AbstractPredicate::abstract_from_case_u32(&AbstractU32::top(), &[], Int::U32),
             AbstractPredicate::from_constant(0)
         );
         assert_eq!(
             AbstractPredicate::abstract_from_case_u32(
                 &AbstractU32::from_intervals([0..=4]),
                 &[0u32, 1, 2, 3, 4].map(BranchCase::from),
+                Int::U32,
             ),
             AbstractPredicate::from_values(0..=4)
         );
@@ -398,6 +448,7 @@ mod tests {
             AbstractPredicate::abstract_from_case_u32(
                 &AbstractU32::from_intervals([0..=10]),
                 &[1u32, 3, 5, 7].map(BranchCase::from),
+                Int::U32,
             ),
             AbstractPredicate::from_values(0..=4)
         );
@@ -533,36 +584,36 @@ mod tests {
         let input = AbstractI32::from_intervals([-2..=3]);
 
         assert_eq!(
-            AbstractPredicate::from_constant(0).abstract_to_i32(&input, &cases),
+            AbstractPredicate::from_constant(0).abstract_to_i32(&input, &cases, Int::I32),
             AbstractI32::from_constant(-1)
         );
         // Note that branch 2 implies that the input was `-1`, which is inside the prior input
         // constraints, but `-1` will always take branch `0`, so this is still contradictory and we
         // expect "bottom".
         assert_eq!(
-            AbstractPredicate::from_constant(2).abstract_to_i32(&input, &cases),
+            AbstractPredicate::from_constant(2).abstract_to_i32(&input, &cases, Int::I32),
             AbstractI32::bottom()
         );
         // Branch 3 implies a value that cannot be represented by the input type, so branch 3
         // cannot ever be taken, so this is contradictory and we expect "bottom".
         assert_eq!(
-            AbstractPredicate::from_constant(3).abstract_to_i32(&input, &cases),
+            AbstractPredicate::from_constant(3).abstract_to_i32(&input, &cases, Int::I32),
             AbstractI32::bottom()
         );
         assert_eq!(
-            AbstractPredicate::from_constant(4).abstract_to_i32(&input, &cases),
+            AbstractPredicate::from_constant(4).abstract_to_i32(&input, &cases, Int::I32),
             AbstractI32::from_intervals([-2..=-2, 0..=1, 3..=3])
         );
         assert_eq!(
-            AbstractPredicate::from_values([0, 4]).abstract_to_i32(&input, &cases),
+            AbstractPredicate::from_values([0, 4]).abstract_to_i32(&input, &cases, Int::I32),
             AbstractI32::from_intervals([-2..=1, 3..=3])
         );
         assert_eq!(
-            AbstractPredicate::Top.abstract_to_i32(&input, &cases),
+            AbstractPredicate::Top.abstract_to_i32(&input, &cases, Int::I32),
             input
         );
         assert_eq!(
-            AbstractPredicate::bottom().abstract_to_i32(&input, &cases),
+            AbstractPredicate::bottom().abstract_to_i32(&input, &cases, Int::I32),
             AbstractI32::bottom()
         );
     }
@@ -578,40 +629,43 @@ mod tests {
         let input = AbstractU32::from_intervals([0..=4]);
 
         assert_eq!(
-            AbstractPredicate::from_constant(0).abstract_to_u32(&input, &cases),
+            AbstractPredicate::from_constant(0).abstract_to_u32(&input, &cases, Int::U32),
             AbstractU32::from_constant(1)
         );
         // Note that branch 2 implies that the input was `1`, which is inside the prior input
         // constraints, but `1` will always take branch `0`, so this is still contradictory.
         assert_eq!(
-            AbstractPredicate::from_constant(2).abstract_to_u32(&input, &cases),
+            AbstractPredicate::from_constant(2).abstract_to_u32(&input, &cases, Int::U32),
             AbstractU32::bottom()
         );
         // Branch 3 implies a value that cannot be represented by the input type, so branch 3
         // cannot ever be taken, so this is contradictory and we expect "bottom".
         assert_eq!(
-            AbstractPredicate::from_constant(3).abstract_to_u32(&input, &cases),
+            AbstractPredicate::from_constant(3).abstract_to_u32(&input, &cases, Int::U32),
             AbstractU32::bottom()
         );
         assert_eq!(
-            AbstractPredicate::from_constant(4).abstract_to_u32(&input, &cases),
+            AbstractPredicate::from_constant(4).abstract_to_u32(&input, &cases, Int::U32),
             AbstractU32::from_intervals([0..=0, 2..=2, 4..=4])
         );
         assert_eq!(
-            AbstractPredicate::from_values([0, 4]).abstract_to_u32(&input, &cases),
+            AbstractPredicate::from_values([0, 4]).abstract_to_u32(&input, &cases, Int::U32),
             AbstractU32::from_intervals([0..=2, 4..=4])
         );
         assert_eq!(
-            AbstractPredicate::Top.abstract_to_u32(&input, &cases),
+            AbstractPredicate::Top.abstract_to_u32(&input, &cases, Int::U32),
             input
         );
         assert_eq!(
-            AbstractPredicate::bottom().abstract_to_u32(&input, &cases),
+            AbstractPredicate::bottom().abstract_to_u32(&input, &cases, Int::U32),
             AbstractU32::bottom()
         );
         assert_eq!(
-            AbstractPredicate::from_constant(0)
-                .abstract_to_u32(&AbstractU32::from_constant(2), &cases),
+            AbstractPredicate::from_constant(0).abstract_to_u32(
+                &AbstractU32::from_constant(2),
+                &cases,
+                Int::U32
+            ),
             AbstractU32::bottom()
         );
     }

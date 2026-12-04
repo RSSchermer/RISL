@@ -94,7 +94,9 @@ impl ResolvedValue {
                         value: a,
                         cases: a_cases,
                     }
-                } else if is_identity_mapping(&a_cases) && is_identity_mapping(&b_cases) {
+                } else if is_identity_mapping(a_encoding, &a_cases)
+                    && is_identity_mapping(b_encoding, &b_cases)
+                {
                     ResolvedValue::Index(a)
                 } else {
                     ResolvedValue::Fallback
@@ -118,18 +120,42 @@ impl ResolvedValue {
                     ResolvedValue::Fallback
                 }
             }
-            (ResolvedValue::Constant(_), ResolvedValue::Case { value, cases, .. })
-            | (ResolvedValue::Case { value, cases, .. }, ResolvedValue::Constant(_)) => {
-                if is_identity_mapping(&cases) {
+            (
+                ResolvedValue::Constant(_),
+                ResolvedValue::Case {
+                    encoding,
+                    value,
+                    cases,
+                },
+            )
+            | (
+                ResolvedValue::Case {
+                    encoding,
+                    value,
+                    cases,
+                },
+                ResolvedValue::Constant(_),
+            ) => {
+                if is_identity_mapping(encoding, &cases) {
                     ResolvedValue::Index(value)
                 } else {
                     ResolvedValue::Fallback
                 }
             }
             (ResolvedValue::Index(a), ResolvedValue::Index(_)) => ResolvedValue::Index(a),
-            (ResolvedValue::Index(v), ResolvedValue::Case { cases, .. })
-            | (ResolvedValue::Case { cases, .. }, ResolvedValue::Index(v)) => {
-                if is_identity_mapping(&cases) {
+            (
+                ResolvedValue::Index(v),
+                ResolvedValue::Case {
+                    encoding, cases, ..
+                },
+            )
+            | (
+                ResolvedValue::Case {
+                    encoding, cases, ..
+                },
+                ResolvedValue::Index(v),
+            ) => {
+                if is_identity_mapping(encoding, &cases) {
                     ResolvedValue::Index(v)
                 } else {
                     ResolvedValue::Fallback
@@ -142,9 +168,15 @@ impl ResolvedValue {
     }
 }
 
-fn is_identity_mapping(cases: &[BranchCase]) -> bool {
+fn is_identity_mapping(encoding: Int, cases: &[BranchCase]) -> bool {
     for (i, &case) in cases.iter().enumerate() {
-        if case != BranchCase::from(i as u128) {
+        let value = if encoding.signed {
+            case.decode_i32(encoding.size).map(i128::from)
+        } else {
+            case.decode_u32(encoding.size).map(i128::from)
+        };
+
+        if value != Ok(i as i128) {
             return false;
         }
     }
@@ -656,8 +688,29 @@ mod tests {
 
     use super::*;
     use crate::rvsdg::{ValueOrigin, ValueOutput};
-    use crate::ty::{TY_BOOL, TY_DUMMY, TY_I32, TY_PREDICATE};
+    use crate::ty::{IntSize, TY_BOOL, TY_DUMMY, TY_I32, TY_PREDICATE};
     use crate::{FnSig, Function, Symbol};
+
+    #[test]
+    fn identity_mapping_uses_case_encoding() {
+        let cases: Vec<_> = (0u8..=128).map(BranchCase::from).collect();
+
+        assert!(is_identity_mapping(
+            Int {
+                size: IntSize::I8,
+                signed: false
+            },
+            &cases
+        ));
+        assert!(!is_identity_mapping(
+            Int {
+                size: IntSize::I8,
+                signed: true
+            },
+            &cases
+        ));
+        assert!(is_identity_mapping(Int::I32, &cases));
+    }
 
     #[test]
     fn test_normalize_switch_branch_selector() {

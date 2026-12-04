@@ -383,12 +383,12 @@ fn collect_simple_output_implications(
                 let value = engine.evaluate_value(source, env, cache);
 
                 let refined = match &value {
-                    AbstractValue::I32(value) => {
-                        predicate.abstract_to_i32(value, selector.cases()).into()
-                    }
-                    AbstractValue::U32(value) => {
-                        predicate.abstract_to_u32(value, selector.cases()).into()
-                    }
+                    AbstractValue::I32(value) => predicate
+                        .abstract_to_i32(value, selector.cases(), selector.encoding())
+                        .into(),
+                    AbstractValue::U32(value) => predicate
+                        .abstract_to_u32(value, selector.cases(), selector.encoding())
+                        .into(),
                     _ => unreachable!("case selector input is an integer"),
                 };
 

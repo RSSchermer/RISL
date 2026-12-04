@@ -322,12 +322,16 @@ impl<'a> Engine<'a> {
                 let value = self.evaluate_value(source, env, cache);
 
                 let predicate = match &value {
-                    AbstractValue::I32(value) => {
-                        AbstractPredicate::abstract_from_case_i32(value, selector.cases())
-                    }
-                    AbstractValue::U32(value) => {
-                        AbstractPredicate::abstract_from_case_u32(value, selector.cases())
-                    }
+                    AbstractValue::I32(value) => AbstractPredicate::abstract_from_case_i32(
+                        value,
+                        selector.cases(),
+                        selector.encoding(),
+                    ),
+                    AbstractValue::U32(value) => AbstractPredicate::abstract_from_case_u32(
+                        value,
+                        selector.cases(),
+                        selector.encoding(),
+                    ),
                     _ => unreachable!("case selector input is an integer"),
                 };
 

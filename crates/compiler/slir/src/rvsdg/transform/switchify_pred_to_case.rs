@@ -56,11 +56,15 @@ fn try_switchify_pred_to_case(rvsdg: &mut Rvsdg, node: Node) {
         let const_node = match encoding.backend_ty() {
             ty::TY_U32 => rvsdg.add_const_u32(
                 branch_region,
-                u32::try_from(case_value).expect("unsigned branch case must fit a u32"),
+                case_value
+                    .decode_u32(encoding.size)
+                    .expect("unsigned branch case must fit a u32"),
             ),
             ty::TY_I32 => rvsdg.add_const_i32(
                 branch_region,
-                i32::try_from(case_value).expect("signed branch case must fit an i32"),
+                case_value
+                    .decode_i32(encoding.size)
+                    .expect("signed branch case must fit an i32"),
             ),
             _ => panic!("invalid backend ty"),
         };

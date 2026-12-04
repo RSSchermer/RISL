@@ -5,6 +5,7 @@ use crate::rvsdg::visit::value_flow::ValueFlowVisitor;
 use crate::rvsdg::{
     Connectivity, Node, NodeKind, Region, Rvsdg, SimpleNode, ValueOrigin, ValueUser, visit,
 };
+use crate::ty::Int;
 use crate::{BranchCase, Function, Module};
 
 struct NodeCollector<'a> {
@@ -44,19 +45,25 @@ impl CasesMatcher {
 
     fn match_cases(
         &mut self,
+        pred_to_case_encoding: Int,
         pred_to_case: &[BranchCase],
+        case_to_pred_encoding: Int,
         case_to_pred: &[BranchCase],
     ) -> CasesMatch<'_> {
         self.permutation.clear();
 
         for i in 0..pred_to_case.len() {
+            let Ok(value) = pred_to_case[i].try_cast_normalized(pred_to_case_encoding) else {
+                return CasesMatch::NoMatch;
+            };
+
             // Resolve the index of the branch target the `i`th case in `pred_to_case` will map to.
             // If we find it in the `case_to_pred` list, then the index of the branch target will be
             // the entry's index. Otherwise, the index of the branch will be the index of the
             // "default" branch, which is `case_to_pred.len()`.
             let j = case_to_pred
                 .iter()
-                .position(|&x| x == pred_to_case[i])
+                .position(|&x| x.try_cast_normalized(case_to_pred_encoding) == Ok(value))
                 .unwrap_or(case_to_pred.len());
 
             // The same branch target cannot be mapped to multiple cases: the resulting branch
@@ -188,7 +195,12 @@ impl Merger {
                 && let Simple(OpCaseToBranchSelector(n)) = rvsdg[case_to_pred].kind()
                 && data.encoding().backend_ty() == n.encoding().backend_ty()
             {
-                let case_match = self.case_matcher.match_cases(data.cases(), n.cases());
+                let case_match = self.case_matcher.match_cases(
+                    data.encoding(),
+                    data.cases(),
+                    n.encoding(),
+                    n.cases(),
+                );
 
                 if matches!(case_match, CasesMatch::NoMatch) {
                     continue;
@@ -302,7 +314,7 @@ mod tests {
         let cases_1 = [1u32, 2, 3].map(BranchCase::from);
 
         assert_eq!(
-            matcher.match_cases(&cases_0, &cases_1),
+            matcher.match_cases(Int::U32, &cases_0, Int::U32, &cases_1),
             CasesMatch::Permutation(&[0, 1, 2])
         );
 
@@ -310,7 +322,7 @@ mod tests {
         let cases_1 = [3u32, 1, 2].map(BranchCase::from);
 
         assert_eq!(
-            matcher.match_cases(&cases_0, &cases_1),
+            matcher.match_cases(Int::U32, &cases_0, Int::U32, &cases_1),
             CasesMatch::Permutation(&[1, 2, 0])
         );
 
@@ -318,7 +330,7 @@ mod tests {
         let cases_1 = [1u32, 2, 4].map(BranchCase::from);
 
         assert_eq!(
-            matcher.match_cases(&cases_0, &cases_1),
+            matcher.match_cases(Int::U32, &cases_0, Int::U32, &cases_1),
             CasesMatch::Permutation(&[0, 1, 3])
         );
 
@@ -326,7 +338,7 @@ mod tests {
         let cases_1 = [1u32, 2].map(BranchCase::from);
 
         assert_eq!(
-            matcher.match_cases(&cases_0, &cases_1),
+            matcher.match_cases(Int::U32, &cases_0, Int::U32, &cases_1),
             CasesMatch::Permutation(&[0, 1, 2])
         );
 
@@ -334,14 +346,17 @@ mod tests {
         let cases_1 = [1u32, 2, 3].map(BranchCase::from);
 
         assert_eq!(
-            matcher.match_cases(&cases_0, &cases_1),
+            matcher.match_cases(Int::U32, &cases_0, Int::U32, &cases_1),
             CasesMatch::Permutation(&[0, 1])
         );
 
         let cases_0 = [1u32, 2, 1].map(BranchCase::from);
         let cases_1 = [1u32, 2, 3].map(BranchCase::from);
 
-        assert_eq!(matcher.match_cases(&cases_0, &cases_1), CasesMatch::NoMatch);
+        assert_eq!(
+            matcher.match_cases(Int::U32, &cases_0, Int::U32, &cases_1),
+            CasesMatch::NoMatch
+        );
     }
 
     #[test]

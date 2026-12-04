@@ -103,9 +103,15 @@ fn normalize_terminator(cfg: &mut Cfg, reentry_edge: Edge) {
             let case = cases[0];
 
             let case_val = if encoding.signed {
-                crate::cfg::InlineConst::I32(i32::try_from(case).expect("invalid i32 branch case"))
+                crate::cfg::InlineConst::I32(
+                    case.decode_i32(encoding.size)
+                        .expect("invalid i32 branch case"),
+                )
             } else {
-                crate::cfg::InlineConst::U32(u32::try_from(case).expect("invalid u32 branch case"))
+                crate::cfg::InlineConst::U32(
+                    case.decode_u32(encoding.size)
+                        .expect("invalid u32 branch case"),
+                )
             };
 
             let (_, condition) = cfg.add_stmt_op_binary(

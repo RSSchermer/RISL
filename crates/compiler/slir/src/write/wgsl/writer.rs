@@ -798,13 +798,23 @@ impl WgslModuleWriter {
         self.w.push_str("{");
         self.increment_indent();
 
+        let encoding = switch_stmt.encoding();
+
         for case in switch_stmt.cases() {
             self.write_newline();
             self.w.push_str("case ");
-            if switch_stmt.encoding().signed {
-                self.write_i32(i32::try_from(case.case()).expect("invalid i32 switch case"));
+            if encoding.signed {
+                self.write_i32(
+                    case.case()
+                        .decode_i32(encoding.size)
+                        .expect("invalid i32 switch case"),
+                );
             } else {
-                self.write_u32(u32::try_from(case.case()).expect("invalid u32 switch case"));
+                self.write_u32(
+                    case.case()
+                        .decode_u32(encoding.size)
+                        .expect("invalid u32 switch case"),
+                );
             }
             self.w.push_str(":");
             self.write_optional_space();

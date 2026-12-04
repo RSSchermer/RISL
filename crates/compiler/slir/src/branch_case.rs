@@ -3,29 +3,50 @@ use std::num::TryFromIntError;
 
 use serde::{Deserialize, Serialize};
 
-use crate::ty::IntSize;
+use crate::ty::{Int, IntSize};
 
 /// A branch case encoded as the zero-extended bit pattern of an integer.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Debug)]
 pub struct BranchCase(u128);
 
 impl BranchCase {
-    /// Attempt to re-encode a case as an `i32` case.
-    pub fn try_cast_i32(self, source_size: IntSize) -> Result<Self, TryFromIntError> {
-        let value = match source_size {
-            IntSize::I8 => i32::from(i8::try_from(self)?),
-            IntSize::I16 => i32::from(i16::try_from(self)?),
-            IntSize::I32 => i32::try_from(self)?,
-            IntSize::I64 => i32::try_from(i64::try_from(self)?)?,
-            IntSize::I128 => i32::try_from(i128::from(self))?,
-        };
-
-        Ok(Self::from(value))
+    /// Decode a signed case of `source_size`, checking that it fits an `i32`.
+    pub fn decode_i32(self, source_size: IntSize) -> Result<i32, TryFromIntError> {
+        match source_size {
+            IntSize::I8 => i8::try_from(self).map(i32::from),
+            IntSize::I16 => i16::try_from(self).map(i32::from),
+            IntSize::I32 => i32::try_from(self),
+            IntSize::I64 => i32::try_from(i64::try_from(self)?),
+            IntSize::I128 => i32::try_from(i128::from(self)),
+        }
     }
 
-    /// Attempt to re-encode a case as an `u32` case.
-    pub fn try_cast_u32(self) -> Result<Self, TryFromIntError> {
-        u32::try_from(self).map(Self::from)
+    /// Decode an unsigned case of `source_size`, checking that it fits a `u32`.
+    pub fn decode_u32(self, source_size: IntSize) -> Result<u32, TryFromIntError> {
+        match source_size {
+            IntSize::I8 => u8::try_from(self).map(u32::from),
+            IntSize::I16 => u16::try_from(self).map(u32::from),
+            IntSize::I32 | IntSize::I64 | IntSize::I128 => u32::try_from(self),
+        }
+    }
+
+    /// Attempt to re-encode a case as a 32-bit case, preserving the source signedness.
+    pub fn try_cast_normalized(self, source_encoding: Int) -> Result<Self, TryFromIntError> {
+        if source_encoding.signed {
+            self.try_cast_i32(source_encoding.size)
+        } else {
+            self.try_cast_u32(source_encoding.size)
+        }
+    }
+
+    /// Attempt to re-encode a signed case of `source_size` as an `i32` case.
+    pub fn try_cast_i32(self, source_size: IntSize) -> Result<Self, TryFromIntError> {
+        self.decode_i32(source_size).map(Self::from)
+    }
+
+    /// Attempt to re-encode an unsigned case of `source_size` as a `u32` case.
+    pub fn try_cast_u32(self, source_size: IntSize) -> Result<Self, TryFromIntError> {
+        self.decode_u32(source_size).map(Self::from)
     }
 }
 
@@ -99,7 +120,7 @@ impl From<BranchCase> for u128 {
 #[cfg(test)]
 mod tests {
     use super::BranchCase;
-    use crate::ty::IntSize;
+    use crate::ty::{Int, IntSize};
 
     #[test]
     fn display_case_as_unsigned_decimal() {
@@ -129,6 +150,38 @@ mod tests {
                 case
             );
         }
+    }
+
+    #[test]
+    fn decode_cases_using_source_width() {
+        let case = BranchCase::from(-7i8);
+
+        assert_eq!(case.decode_i32(IntSize::I8), Ok(-7));
+        assert_eq!(case.decode_i32(IntSize::I16), Ok(249));
+        assert_eq!(case.decode_u32(IntSize::I8), Ok(249));
+        assert_eq!(
+            BranchCase::from(i16::MIN).decode_i32(IntSize::I16),
+            Ok(-32768)
+        );
+        assert_eq!(BranchCase::from(-7i64).decode_i32(IntSize::I64), Ok(-7));
+        assert_eq!(BranchCase::from(-7i128).decode_i32(IntSize::I128), Ok(-7));
+        assert_eq!(
+            BranchCase::from(u16::MAX).decode_u32(IntSize::I16),
+            Ok(65535)
+        );
+        assert!(BranchCase::from(256u32).decode_i32(IntSize::I8).is_err());
+        assert!(BranchCase::from(256u32).decode_u32(IntSize::I8).is_err());
+        assert!(BranchCase::from(65536u32).decode_u32(IntSize::I16).is_err());
+        assert!(
+            BranchCase::from(i32::MAX as i64 + 1)
+                .decode_i32(IntSize::I64)
+                .is_err()
+        );
+        assert!(
+            BranchCase::from(u32::MAX as u128 + 1)
+                .decode_u32(IntSize::I128)
+                .is_err()
+        );
     }
 
     #[test]
@@ -173,23 +226,81 @@ mod tests {
     }
 
     #[test]
+    fn cast_unsigned_cases_reject_invalid_source_width() {
+        assert!(BranchCase::from(256u32).try_cast_u32(IntSize::I8).is_err());
+        assert!(
+            BranchCase::from(65536u32)
+                .try_cast_u32(IntSize::I16)
+                .is_err()
+        );
+    }
+
+    #[test]
     fn cast_unsigned_cases_to_u32_encoding() {
         assert_eq!(
-            BranchCase::from(0u32).try_cast_u32(),
+            BranchCase::from(0u32).try_cast_u32(IntSize::I8),
             Ok(BranchCase::from(0u32))
         );
         assert_eq!(
-            BranchCase::from(1u32).try_cast_u32(),
+            BranchCase::from(1u32).try_cast_u32(IntSize::I16),
             Ok(BranchCase::from(1u32))
         );
+        for (size, value) in [
+            (IntSize::I8, u8::MAX as u32),
+            (IntSize::I16, u16::MAX as u32),
+            (IntSize::I32, u32::MAX),
+            (IntSize::I64, u32::MAX),
+            (IntSize::I128, u32::MAX),
+        ] {
+            assert_eq!(
+                BranchCase::from(value).try_cast_u32(size),
+                Ok(BranchCase::from(value))
+            );
+        }
+        for size in [IntSize::I32, IntSize::I64, IntSize::I128] {
+            assert!(
+                BranchCase::from(u32::MAX as u128 + 1)
+                    .try_cast_u32(size)
+                    .is_err()
+            );
+        }
+    }
+
+    #[test]
+    fn cast_cases_using_source_encoding() {
+        let case = BranchCase::from(-7i8);
+
         assert_eq!(
-            BranchCase::from(u32::MAX).try_cast_u32(),
-            Ok(BranchCase::from(u32::MAX))
+            case.try_cast_normalized(Int {
+                size: IntSize::I8,
+                signed: true
+            }),
+            Ok(BranchCase::from(-7i32))
         );
-        assert!(
-            BranchCase::from(u32::MAX as u128 + 1)
-                .try_cast_u32()
-                .is_err()
+        assert_eq!(
+            case.try_cast_normalized(Int {
+                size: IntSize::I8,
+                signed: false
+            }),
+            Ok(BranchCase::from(249u32))
         );
+        for signed in [true, false] {
+            assert!(
+                BranchCase::from(256u32)
+                    .try_cast_normalized(Int {
+                        size: IntSize::I8,
+                        signed
+                    })
+                    .is_err()
+            );
+            assert!(
+                BranchCase::from(u32::MAX as u64 + 1)
+                    .try_cast_normalized(Int {
+                        size: IntSize::I64,
+                        signed
+                    })
+                    .is_err()
+            );
+        }
     }
 }
