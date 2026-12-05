@@ -12,7 +12,9 @@ use crate::scf::{
     OpExtractField, OpFieldPtr, OpLoad, OpMatrix, OpSelect, OpStore, OpUnary, OpVector, Return,
     Scf, Statement, StatementKind, Switch,
 };
-use crate::ty::{ScalarKind, Struct, StructField, Type, TypeKind, VectorSize};
+use crate::ty::{
+    EnumDiscriminant, Int, IntSize, ScalarKind, Struct, StructField, Type, TypeKind, VectorSize,
+};
 use crate::{
     BinaryOperator, BlendSrc, Constant, ConstantKind, EntryPointKind, Function, Interpolation,
     InterpolationSampling, InterpolationType, Module, OverridableConstantKind, ResourceBinding,
@@ -438,6 +440,7 @@ impl WgslModuleWriter {
     fn write_type(&mut self, cx: Context, ty: Type) {
         match &*cx.module.ty.kind(ty) {
             TypeKind::Scalar(kind) => self.write_scalar_ty(*kind),
+            TypeKind::Discriminant(int) => self.write_discriminant_ty(*int),
             TypeKind::Atomic(kind) => self.write_atomic_ty(*kind),
             TypeKind::Vector(v) => self.write_vector_ty(v),
             TypeKind::Matrix(m) => self.write_matrix_ty(m),
@@ -455,6 +458,19 @@ impl WgslModuleWriter {
                 ty.to_string(&cx.module.ty)
             ),
         }
+    }
+
+    fn write_discriminant_ty(&mut self, int: Int) {
+        assert!(
+            matches!(int.size, IntSize::I8 | IntSize::I16 | IntSize::I32),
+            "WGSL does not support 64/128-bit discriminants"
+        );
+
+        self.write_scalar_ty(if int.signed {
+            ScalarKind::I32
+        } else {
+            ScalarKind::U32
+        });
     }
 
     fn write_scalar_ty(&mut self, kind: ScalarKind) {
@@ -1026,6 +1042,7 @@ impl WgslModuleWriter {
             ExpressionKind::ConstI32(v) => self.write_i32(*v),
             ExpressionKind::ConstF32(v) => self.write_f32(*v),
             ExpressionKind::ConstBool(v) => self.write_bool(*v),
+            ExpressionKind::ConstDiscriminant(v) => self.write_discriminant(*v),
             ExpressionKind::GlobalPtr(ptr) => self.write_expr_global_pointer(ptr, inline_cx),
             ExpressionKind::OpUnary(op) => self.write_expr_op_unary(cx, op),
             ExpressionKind::OpBinary(op) => self.write_expr_op_binary(cx, op, inline_cx),
@@ -1342,6 +1359,19 @@ impl WgslModuleWriter {
         }
     }
 
+    fn write_discriminant(&mut self, value: EnumDiscriminant) {
+        assert!(
+            matches!(value.ty.size, IntSize::I8 | IntSize::I16 | IntSize::I32),
+            "WGSL does not support 64/128-bit discriminants"
+        );
+
+        if value.ty.signed {
+            self.write_i32(value.to_i32());
+        } else {
+            self.write_u32(value.to_u32());
+        }
+    }
+
     fn write_f32(&mut self, value: f32) {
         write!(&mut self.w, "{value}f").unwrap();
     }
@@ -1356,6 +1386,7 @@ impl ConstantValueWriter<'_, '_> {
     fn write_value(&mut self, cx: Context, ty: Type, offset: usize) {
         match &*cx.module.ty.kind(ty) {
             TypeKind::Scalar(kind) => self.write_scalar_value(*kind, offset),
+            TypeKind::Discriminant(int) => self.write_discriminant_value(*int, offset),
             TypeKind::Vector(v) => self.write_vector_value(v, offset),
             TypeKind::Matrix(m) => self.write_matrix_value(m, offset),
             TypeKind::Array {
@@ -1381,6 +1412,13 @@ impl ConstantValueWriter<'_, '_> {
             ScalarKind::F32 => self.writer.write_f32(self.read_f32(offset)),
             ScalarKind::Bool => self.writer.write_bool(self.read_bool(offset)),
         }
+    }
+
+    fn write_discriminant_value(&mut self, int: Int, offset: usize) {
+        let bytes = &self.data[offset..offset + int.size.bytes()];
+
+        self.writer
+            .write_discriminant(EnumDiscriminant::from_bytes(int, bytes));
     }
 
     fn read_bool(&self, offset: usize) -> bool {

@@ -8,6 +8,7 @@ use crate::module::functions::detail::rvsdg_explorer::use_region_viewer_context;
 fn ty_str(ty_registry: &TypeRegistry, ty: Type) -> String {
     match &*ty_registry.kind(ty) {
         TypeKind::Scalar(s) => s.to_string(),
+        TypeKind::Discriminant(_) => ty.to_string(ty_registry),
         TypeKind::Atomic(s) => format!("atomic<{}>", s),
         TypeKind::Vector(v) => v.to_string(),
         TypeKind::Matrix(m) => m.to_string(),

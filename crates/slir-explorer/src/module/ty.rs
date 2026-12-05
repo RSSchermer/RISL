@@ -11,6 +11,7 @@ pub fn Type(ty: slir::ty::Type) -> impl IntoView {
 
     match &*m.module.read_value().ty.kind(ty) {
         TypeKind::Scalar(s) => view! {{s.to_string()}}.into_any(),
+        TypeKind::Discriminant(_) => view! {{ty.to_string(&m.module.read_value().ty)}}.into_any(),
         TypeKind::Atomic(s) => view! {{format!("atomic<{}>", s)}}.into_any(),
         TypeKind::Vector(v) => view! {{v.to_string()}}.into_any(),
         TypeKind::Matrix(m) => view! {{m.to_string()}}.into_any(),

@@ -274,7 +274,12 @@ impl<'a, V: CodegenObject> PlaceRef<V> {
                     matches!(scalar.primitive(), Primitive::Int { signed: true, .. }),
                 )
             }
-            VariantsShape::Multiple { .. } => bx.get_discriminant(self.val.llval),
+            VariantsShape::Multiple { .. } => {
+                let value = bx.get_discriminant(self.val.llval);
+                let cast_to = bx.immediate_backend_type(&TyAndLayout::expect_from_ty(cast_to));
+
+                bx.intcast(value, cast_to, false)
+            }
         }
     }
 

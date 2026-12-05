@@ -11,7 +11,8 @@ use rustc_public::mir::mono::{Instance, StaticDef};
 use rustc_public::rustc_internal::internal;
 use rustc_public::target::MachineSize;
 use rustc_public::ty::{
-    Align, Allocation, FnDef, GenericArgKind, GenericArgs, RigidTy, TyKind, VariantIdx,
+    Align, Allocation, FnDef, GenericArgKind, GenericArgs, IntTy, RigidTy, TyKind, UintTy,
+    VariantIdx,
 };
 use rustc_public::{CrateDef, abi};
 use rustc_public_bridge::IndexedVal;
@@ -465,6 +466,16 @@ impl<'a, 'tcx> CodegenContext<'a, 'tcx> {
     }
 
     fn resolve_scalar_ty(&self, scalar: abi::Scalar, layout: &TyAndLayout) -> slir::ty::Type {
+        if unpack_scalar_layout(layout).is_scalar_enum() {
+            let int = *tag_primitive_to_slir(scalar.primitive()).expect_int();
+
+            return self
+                .module
+                .borrow()
+                .ty
+                .register(slir::ty::TypeKind::Discriminant(int));
+        }
+
         if layout.scalar_is_bool(scalar) {
             return slir::ty::TY_BOOL;
         }
@@ -688,7 +699,7 @@ impl<'a, 'tcx> CodegenContext<'a, 'tcx> {
             _ => bug!("expected enum ADT definition"),
         };
 
-        let variants = variant_shapes
+        let mut variants = variant_shapes
             .iter()
             .enumerate()
             .map(|(i, shape)| {
@@ -725,7 +736,18 @@ impl<'a, 'tcx> CodegenContext<'a, 'tcx> {
         let ValueAbi::Scalar(discr_scalar) = discr_layout.abi else {
             bug!("expected scalar for discriminant type")
         };
-        let discriminant_ty = *tag_primitive_to_slir(&discr_scalar.primitive()).expect_int();
+        let mut discriminant_ty = *tag_primitive_to_slir(&discr_scalar.primitive()).expect_int();
+
+        if matches!(
+            discr_ty.kind(),
+            TyKind::RigidTy(RigidTy::Int(IntTy::Isize) | RigidTy::Uint(UintTy::Usize))
+        ) {
+            discriminant_ty.size = slir::ty::IntSize::I32;
+        }
+
+        for variant in &mut variants {
+            variant.discriminant &= discriminant_ty.size.mask();
+        }
 
         let ty = self.module.borrow().ty.register(
             slir::ty::Enum {
@@ -1031,6 +1053,13 @@ impl<'a, 'tcx> ConstCodegenMethods for CodegenContext<'a, 'tcx> {
             slir::ty::TypeKind::Scalar(slir::ty::ScalarKind::U32) => {
                 slir::cfg::Value::InlineConst(slir::cfg::InlineConst::U32(i as u32)).into()
             }
+            slir::ty::TypeKind::Discriminant(ty) => {
+                slir::cfg::InlineConst::Discriminant(slir::ty::EnumDiscriminant {
+                    value: i as u128 & ty.size.mask(),
+                    ty: *ty,
+                })
+                .into()
+            }
             _ => todo!("unsupported integer type for const_int"),
         }
     }
@@ -1066,6 +1095,13 @@ impl<'a, 'tcx> ConstCodegenMethods for CodegenContext<'a, 'tcx> {
             }
             slir::ty::TypeKind::Scalar(slir::ty::ScalarKind::I32) => {
                 slir::cfg::Value::InlineConst(slir::cfg::InlineConst::I32(i as i32)).into()
+            }
+            slir::ty::TypeKind::Discriminant(ty) => {
+                slir::cfg::InlineConst::Discriminant(slir::ty::EnumDiscriminant {
+                    value: i as u128 & ty.size.mask(),
+                    ty: *ty,
+                })
+                .into()
             }
             _ => todo!("unsupported integer type for const_uint"),
         }
@@ -1139,6 +1175,17 @@ impl<'a, 'tcx> ConstCodegenMethods for CodegenContext<'a, 'tcx> {
             Scalar::I32(v) => slir::cfg::InlineConst::I32(v),
             Scalar::F32(v) => slir::cfg::InlineConst::from(v),
             Scalar::Bool(v) => slir::cfg::InlineConst::Bool(v),
+            Scalar::Discriminant {
+                value,
+                length,
+                signed,
+            } => slir::cfg::InlineConst::Discriminant(slir::ty::EnumDiscriminant {
+                value,
+                ty: slir::ty::Int {
+                    size: tag_length_to_slir(&length),
+                    signed,
+                },
+            }),
             Scalar::Pointer(ptr) => {
                 let ident = match GlobalAlloc::from(ptr.alloc_id) {
                     GlobalAlloc::Function(_) => bug!("function pointers are not supported by SLIR"),

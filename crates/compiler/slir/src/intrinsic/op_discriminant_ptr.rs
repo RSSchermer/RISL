@@ -36,7 +36,7 @@ impl Intrinsic for OpDiscriminantPtr {
             ));
         };
 
-        let discr_ty = enum_data.discriminant_ty.backend_ty();
+        let discr_ty = enum_data.discriminant_ty.to_discriminant();
         let discr_ptr_ty = ty_registry.register(TypeKind::Ptr(discr_ty));
 
         Ok(Some(discr_ptr_ty))

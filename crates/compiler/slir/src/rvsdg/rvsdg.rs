@@ -13,7 +13,10 @@ use smallvec::SmallVec;
 use thiserror::Error;
 
 use crate::intrinsic::Intrinsic;
-use crate::ty::{Int, TY_BOOL, TY_F32, TY_I32, TY_PREDICATE, TY_U32, Type, TypeKind, TypeRegistry};
+use crate::ty::{
+    EnumDiscriminant, Int, TY_BOOL, TY_F32, TY_I32, TY_PREDICATE, TY_U32, Type, TypeKind,
+    TypeRegistry,
+};
 use crate::util::thin_set::ThinSet;
 use crate::{
     BinaryOperator, BranchCase, Constant, Function, Module, StorageBinding, UnaryOperator,
@@ -609,6 +612,7 @@ impl NodeData {
     gen_node_data_is_and_expect_simple_kind! {
         ConstU32 is_const_u32 expect_const_u32 "a `u32` constant",
         ConstI32 is_const_i32 expect_const_i32 "a `i32` constant",
+        ConstDiscriminant is_const_discriminant expect_const_discriminant "a discriminant constant",
         ConstF32 is_const_f32 expect_const_f32 "a `f32` constant",
         ConstBool is_const_bool expect_const_bool "a `bool` constant",
         ConstPredicate is_const_predicate expect_const_predicate "a `predicate` constant",
@@ -1922,6 +1926,7 @@ macro_rules! gen_const_nodes {
 gen_const_nodes! {
     ConstU32: u32,
     ConstI32: i32,
+    ConstDiscriminant: EnumDiscriminant,
     ConstF32: f32,
     ConstBool: bool,
     ConstPredicate: u32,
@@ -2159,6 +2164,7 @@ macro_rules! gen_simple_node {
 gen_simple_node! {
     ConstU32,
     ConstI32,
+    ConstDiscriminant,
     ConstF32,
     ConstBool,
     ConstPredicate,
@@ -3234,6 +3240,24 @@ impl Rvsdg {
         add_const_i32 ConstI32 i32 TY_I32,
         add_const_f32 ConstF32 f32 TY_F32,
         add_const_bool ConstBool bool TY_BOOL,
+    }
+
+    pub fn add_const_discriminant(&mut self, region: Region, value: EnumDiscriminant) -> Node {
+        let ty = value.ty();
+        let node = self.nodes.insert(NodeData {
+            kind: NodeKind::Simple(
+                ConstDiscriminant {
+                    value,
+                    output: ValueOutput::new(ty),
+                }
+                .into(),
+            ),
+            region: Some(region),
+        });
+
+        self.regions[region].nodes.insert(node);
+
+        node
     }
 
     pub fn add_const_predicate(&mut self, region: Region, value: u32) -> Node {

@@ -14,9 +14,9 @@ impl Intrinsic for OpConvertToI32 {
     ) -> Result<Option<Type>, String> {
         let arg = expect_one_arg!("op-convert-to-i32", args);
 
-        if !arg.is_scalar() {
+        if !arg.is_scalar() && !arg.is_discriminant() {
             return Err(format!(
-                "convert-to-i32 operations expected a scalar (`u32`, `i32`, `f32`, `bool`), found \
+                "convert-to-i32 operations expected a scalar or discriminant, found \
                 `{}`",
                 arg.to_string(ty_registry)
             ));

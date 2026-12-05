@@ -3,7 +3,7 @@ use std::num::TryFromIntError;
 
 use serde::{Deserialize, Serialize};
 
-use crate::ty::{Int, IntSize};
+use crate::ty::{EnumDiscriminant, Int, IntSize};
 
 /// A branch case encoded as the zero-extended bit pattern of an integer.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Debug)]
@@ -47,6 +47,22 @@ impl BranchCase {
     /// Attempt to re-encode an unsigned case of `source_size` as a `u32` case.
     pub fn try_cast_u32(self, source_size: IntSize) -> Result<Self, TryFromIntError> {
         self.decode_u32(source_size).map(Self::from)
+    }
+
+    /// Interpret a case as a discriminant, validating its width and preserving its encoded bits.
+    pub fn try_cast_discriminant(self, encoding: Int) -> Result<EnumDiscriminant, TryFromIntError> {
+        let value = match encoding.size {
+            IntSize::I8 => u128::from(u8::try_from(self)?),
+            IntSize::I16 => u128::from(u16::try_from(self)?),
+            IntSize::I32 => u128::from(u32::try_from(self)?),
+            IntSize::I64 => u128::from(u64::try_from(self)?),
+            IntSize::I128 => u128::from(self),
+        };
+
+        Ok(EnumDiscriminant {
+            value,
+            ty: encoding,
+        })
     }
 }
 
@@ -120,7 +136,7 @@ impl From<BranchCase> for u128 {
 #[cfg(test)]
 mod tests {
     use super::BranchCase;
-    use crate::ty::{Int, IntSize};
+    use crate::ty::{EnumDiscriminant, Int, IntSize};
 
     #[test]
     fn display_case_as_unsigned_decimal() {

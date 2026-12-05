@@ -59,6 +59,7 @@ impl UseCounter {
         match stmt.expression().kind() {
             ExpressionKind::ConstU32(_)
             | ExpressionKind::ConstI32(_)
+            | ExpressionKind::ConstDiscriminant(_)
             | ExpressionKind::ConstF32(_)
             | ExpressionKind::ConstBool(_)
             | ExpressionKind::GlobalPtr(_) => {}

@@ -970,6 +970,9 @@ impl NodeLayout {
             NodeKind::Simple(simple_node) => match simple_node {
                 SimpleNode::ConstU32(v) => NodeContent::PlainText(v.value().to_string().into()),
                 SimpleNode::ConstI32(v) => NodeContent::PlainText(v.value().to_string().into()),
+                SimpleNode::ConstDiscriminant(v) => {
+                    NodeContent::PlainText(v.value().to_string().into())
+                }
                 SimpleNode::ConstF32(v) => NodeContent::PlainText(v.value().to_string().into()),
                 SimpleNode::ConstBool(v) => NodeContent::PlainText(v.value().to_string().into()),
                 SimpleNode::ConstPredicate(v) => {

@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::BranchCase;
 use crate::intrinsic::{Intrinsic, expect_one_arg};
-use crate::ty::{Int, TY_PREDICATE, Type, TypeRegistry};
+use crate::ty::{Int, TY_PREDICATE, Type, TypeKind, TypeRegistry};
 
 /// Converts an integer into a branch selector predicate by comparing it against a list of cases.
 ///
@@ -24,7 +24,9 @@ impl Intrinsic for OpCaseToBranchSelector {
     ) -> Result<Option<Type>, String> {
         let arg = expect_one_arg!("op-case-to-branch-selector", args);
 
-        if arg != self.encoding.backend_ty() {
+        if arg != self.encoding.backend_ty()
+            && !matches!(*ty_registry.kind(arg), TypeKind::Discriminant(int) if int == self.encoding)
+        {
             return Err(format!(
                 "case-to-branch-selector operation expects its argument to be a `{}`, found `{}`",
                 self.encoding.backend_ty().to_string(ty_registry),

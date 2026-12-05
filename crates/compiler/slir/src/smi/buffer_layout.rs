@@ -2,7 +2,7 @@ use risl_smi::{ArrayLayout, MemoryUnit, MemoryUnitLayout, UnsizedTailLayout};
 use rustc_hash::FxHashMap;
 
 use crate::ty;
-use crate::ty::{ScalarKind, Struct, Type, TypeKind, TypeRegistry, VectorSize};
+use crate::ty::{IntSize, ScalarKind, Struct, Type, TypeKind, TypeRegistry, VectorSize};
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct Layout {
@@ -53,6 +53,23 @@ impl MemoryLayoutBuilder {
     fn visit_ty(&mut self, ty_registry: &TypeRegistry, ty: Type, offset: u64) {
         match &*ty_registry.kind(ty) {
             TypeKind::Scalar(kind) => self.visit_scalar(*kind, offset),
+            TypeKind::Discriminant(int) => {
+                assert_eq!(
+                    int.size,
+                    IntSize::I32,
+                    "only 32-bit discriminants are ABI compatible; narrow or wide discriminants \
+                    cannot use native backend buffer slots"
+                );
+
+                self.visit_scalar(
+                    if int.signed {
+                        ScalarKind::I32
+                    } else {
+                        ScalarKind::U32
+                    },
+                    offset,
+                );
+            }
             TypeKind::Atomic(kind) => self.visit_scalar(*kind, offset),
             TypeKind::Vector(v) => self.visit_vector(v, offset),
             TypeKind::Matrix(m) => self.visit_matrix(m, offset),

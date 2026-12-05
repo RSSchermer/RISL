@@ -2379,7 +2379,10 @@ mod tests {
     use std::iter;
 
     use super::*;
-    use crate::ty::{TY_DUMMY, TY_PREDICATE, TY_PTR_U32};
+    use crate::ty::{
+        Enum, EnumTagEncoding, EnumTagTy, EnumVariant, IntSize, Struct, StructField,
+        TY_DISCRIMINANT_U32, TY_DUMMY, TY_PREDICATE, TY_PTR_U32,
+    };
     use crate::{Allocation, BinaryOperator, FnArg, FnSig, Function, Module, Symbol, thin_set};
 
     #[test]
@@ -2404,16 +2407,16 @@ mod tests {
 
         let (_, region) = rvsdg.register_function(&module, function, iter::empty());
 
-        let ty = module.ty.register(TypeKind::Struct(crate::ty::Struct {
+        let ty = module.ty.register(TypeKind::Struct(Struct {
             align: None,
             size: None,
             fields: vec![
-                crate::ty::StructField {
+                StructField {
                     offset: 0,
                     ty: TY_U32,
                     io_binding: None,
                 },
-                crate::ty::StructField {
+                StructField {
                     offset: 4,
                     ty: TY_U32,
                     io_binding: None,
@@ -2769,16 +2772,16 @@ mod tests {
 
         let (_, region) = rvsdg.register_function(&module, function, iter::empty());
 
-        let ty = module.ty.register(TypeKind::Struct(crate::ty::Struct {
+        let ty = module.ty.register(TypeKind::Struct(Struct {
             align: None,
             size: None,
             fields: vec![
-                crate::ty::StructField {
+                StructField {
                     offset: 0,
                     ty: TY_U32,
                     io_binding: None,
                 },
-                crate::ty::StructField {
+                StructField {
                     offset: 4,
                     ty: TY_U32,
                     io_binding: None,
@@ -2883,16 +2886,16 @@ mod tests {
 
         let (_, region) = rvsdg.register_function(&module, function, iter::empty());
 
-        let ty = module.ty.register(TypeKind::Struct(crate::ty::Struct {
+        let ty = module.ty.register(TypeKind::Struct(Struct {
             align: None,
             size: None,
             fields: vec![
-                crate::ty::StructField {
+                StructField {
                     offset: 0,
                     ty: TY_U32,
                     io_binding: None,
                 },
-                crate::ty::StructField {
+                StructField {
                     offset: 4,
                     ty: TY_U32,
                     io_binding: None,
@@ -3102,16 +3105,16 @@ mod tests {
 
         let (_, region) = rvsdg.register_function(&module, function, iter::empty());
 
-        let ty = module.ty.register(TypeKind::Struct(crate::ty::Struct {
+        let ty = module.ty.register(TypeKind::Struct(Struct {
             align: None,
             size: None,
             fields: vec![
-                crate::ty::StructField {
+                StructField {
                     offset: 0,
                     ty: TY_U32,
                     io_binding: None,
                 },
-                crate::ty::StructField {
+                StructField {
                     offset: 4,
                     ty: TY_U32,
                     io_binding: None,
@@ -3320,16 +3323,16 @@ mod tests {
 
         let (_, region) = rvsdg.register_function(&module, function, iter::empty());
 
-        let ty = module.ty.register(TypeKind::Struct(crate::ty::Struct {
+        let ty = module.ty.register(TypeKind::Struct(Struct {
             align: None,
             size: None,
             fields: vec![
-                crate::ty::StructField {
+                StructField {
                     offset: 0,
                     ty: TY_U32,
                     io_binding: None,
                 },
-                crate::ty::StructField {
+                StructField {
                     offset: 4,
                     ty: TY_U32,
                     io_binding: None,
@@ -3515,30 +3518,30 @@ mod tests {
             module: Symbol::from_ref("test"),
         };
 
-        let variant0_ty = module.ty.register(TypeKind::Struct(crate::ty::Struct {
+        let variant0_ty = module.ty.register(TypeKind::Struct(Struct {
             align: None,
             size: None,
-            fields: vec![crate::ty::StructField {
+            fields: vec![StructField {
                 offset: 4,
                 ty: TY_U32,
                 io_binding: None,
             }],
         }));
 
-        let enum_ty = module.ty.register(TypeKind::Enum(crate::ty::Enum {
-            variants: vec![crate::ty::EnumVariant {
+        let enum_ty = module.ty.register(TypeKind::Enum(Enum {
+            variants: vec![EnumVariant {
                 ty: variant0_ty,
                 discriminant: 42,
             }],
-            discriminant_ty: crate::ty::Int {
+            discriminant_ty: Int {
                 signed: false,
-                size: crate::ty::IntSize::I32,
+                size: IntSize::I32,
             },
-            tag_ty: crate::ty::EnumTagTy::Int(crate::ty::Int {
+            tag_ty: EnumTagTy::Int(Int {
                 signed: false,
-                size: crate::ty::IntSize::I32,
+                size: IntSize::I32,
             }),
-            tag_encoding: crate::ty::EnumTagEncoding::Direct,
+            tag_encoding: EnumTagEncoding::Direct,
             tag_offset: 0,
         }));
         let enum_ptr_ty = module.ty.register(TypeKind::Ptr(enum_ty));
@@ -3561,7 +3564,7 @@ mod tests {
                 name: Symbol::from_ref("main"),
                 ty: TY_DUMMY,
                 args: vec![],
-                ret_ty: Some(TY_U32),
+                ret_ty: Some(TY_DISCRIMINANT_U32),
             },
         );
 
@@ -3650,16 +3653,16 @@ mod tests {
         };
 
         let ty_u32 = TY_U32;
-        let struct_ty = module.ty.register(TypeKind::Struct(crate::ty::Struct {
+        let struct_ty = module.ty.register(TypeKind::Struct(Struct {
             align: None,
             size: None,
             fields: vec![
-                crate::ty::StructField {
+                StructField {
                     offset: 0,
                     ty: ty_u32,
                     io_binding: None,
                 },
-                crate::ty::StructField {
+                StructField {
                     offset: 4,
                     ty: ty_u32,
                     io_binding: None,
@@ -3811,10 +3814,10 @@ mod tests {
             count: 2,
             stride: 8,
         });
-        let struct_ty = module.ty.register(TypeKind::Struct(crate::ty::Struct {
+        let struct_ty = module.ty.register(TypeKind::Struct(Struct {
             align: None,
             size: None,
-            fields: vec![crate::ty::StructField {
+            fields: vec![StructField {
                 offset: 0,
                 ty: array_ty,
                 io_binding: None,
@@ -3884,35 +3887,35 @@ mod tests {
             },
         );
 
-        let none_ty = module.ty.register(TypeKind::Struct(crate::ty::Struct {
+        let none_ty = module.ty.register(TypeKind::Struct(Struct {
             fields: vec![],
             align: None,
             size: None,
         }));
-        let some_ty = module.ty.register(TypeKind::Struct(crate::ty::Struct {
+        let some_ty = module.ty.register(TypeKind::Struct(Struct {
             align: None,
             size: None,
-            fields: vec![crate::ty::StructField {
+            fields: vec![StructField {
                 offset: 4,
                 ty: TY_PTR_U32,
                 io_binding: None,
             }],
         }));
         let some_ptr_ty = module.ty.register(TypeKind::Ptr(some_ty));
-        let enum_ty = module.ty.register(TypeKind::Enum(crate::ty::Enum {
+        let enum_ty = module.ty.register(TypeKind::Enum(Enum {
             variants: vec![
-                crate::ty::EnumVariant {
+                EnumVariant {
                     ty: none_ty,
                     discriminant: 0,
                 },
-                crate::ty::EnumVariant {
+                EnumVariant {
                     ty: some_ty,
                     discriminant: 1,
                 },
             ],
             discriminant_ty: Int::U32,
             tag_ty: Int::U32.into(),
-            tag_encoding: crate::ty::EnumTagEncoding::Direct,
+            tag_encoding: EnumTagEncoding::Direct,
             tag_offset: 0,
         }));
         let enum_ptr_ty = module.ty.register(TypeKind::Ptr(enum_ty));
@@ -3990,6 +3993,7 @@ mod tests {
     #[test]
     fn test_scalar_replace_fallback_enum_pointer() {
         let mut module = Module::new(Symbol::from_ref(""));
+        let discriminant_ptr_ty = module.ty.register(TypeKind::Ptr(TY_DISCRIMINANT_U32));
         let function = Function {
             name: Symbol::from_ref(""),
             module: module.name,
@@ -4001,23 +4005,23 @@ mod tests {
                 name: Default::default(),
                 ty: TY_DUMMY,
                 args: vec![],
-                ret_ty: Some(TY_U32),
+                ret_ty: Some(TY_DISCRIMINANT_U32),
             },
         );
 
-        let variant_ty = module.ty.register(TypeKind::Struct(crate::ty::Struct {
+        let variant_ty = module.ty.register(TypeKind::Struct(Struct {
             fields: vec![],
             align: None,
             size: None,
         }));
-        let enum_ty = module.ty.register(TypeKind::Enum(crate::ty::Enum {
-            variants: vec![crate::ty::EnumVariant {
+        let enum_ty = module.ty.register(TypeKind::Enum(Enum {
+            variants: vec![EnumVariant {
                 ty: variant_ty,
                 discriminant: 0,
             }],
             discriminant_ty: Int::U32,
             tag_ty: Int::U32.into(),
-            tag_encoding: crate::ty::EnumTagEncoding::Direct,
+            tag_encoding: EnumTagEncoding::Direct,
             tag_offset: 0,
         }));
         let enum_ptr_ty = module.ty.register(TypeKind::Ptr(enum_ty));
@@ -4056,7 +4060,7 @@ mod tests {
         };
         let load = rvsdg[producer].expect_op_load();
 
-        assert_eq!(load.value_output().ty, TY_U32);
+        assert_eq!(load.value_output().ty, TY_DISCRIMINANT_U32);
 
         let ValueOrigin::Output {
             producer,
@@ -4065,7 +4069,10 @@ mod tests {
         else {
             panic!("expected fallback pointer");
         };
-        assert_eq!(rvsdg[producer].expect_const_fallback().ty(), TY_PTR_U32);
+        assert_eq!(
+            rvsdg[producer].expect_const_fallback().ty(),
+            discriminant_ptr_ty
+        );
 
         assert!(!rvsdg.is_live_node(fallback));
         assert!(!rvsdg.is_live_node(discriminant));

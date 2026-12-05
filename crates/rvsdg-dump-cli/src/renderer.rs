@@ -365,6 +365,7 @@ impl<'a> Renderer<'a> {
         match simple {
             SimpleNode::ConstU32(n) => self.write_const_u32(writer, node, n),
             SimpleNode::ConstI32(n) => self.write_const_i32(writer, node, n),
+            SimpleNode::ConstDiscriminant(n) => self.write_const_discriminant(writer, node, n),
             SimpleNode::ConstF32(n) => self.write_const_f32(writer, node, n),
             SimpleNode::ConstBool(n) => self.write_const_bool(writer, node, n),
             SimpleNode::ConstPredicate(n) => self.write_const_predicate(writer, node, n),
@@ -475,6 +476,18 @@ impl<'a> Renderer<'a> {
         write!(writer, "[")?;
         self.write_node_id(writer, node)?;
         write!(writer, "] ConstI32{{{}}}", n.value())?;
+        self.write_node_io_signature(writer, node)
+    }
+
+    fn write_const_discriminant<W: std::io::Write>(
+        &self,
+        writer: &mut W,
+        node: Node,
+        n: &slir::rvsdg::ConstDiscriminant,
+    ) -> std::io::Result<()> {
+        write!(writer, "[")?;
+        self.write_node_id(writer, node)?;
+        write!(writer, "] ConstDiscriminant{{{}}}", n.value())?;
         self.write_node_io_signature(writer, node)
     }
 

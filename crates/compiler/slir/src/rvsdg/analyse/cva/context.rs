@@ -389,6 +389,7 @@ fn collect_simple_output_implications(
                     AbstractValue::U32(value) => predicate
                         .abstract_to_u32(value, selector.cases(), selector.encoding())
                         .into(),
+                    AbstractValue::Unsupported(ty) if ty.is_discriminant() => return,
                     _ => unreachable!("case selector input is an integer"),
                 };
 

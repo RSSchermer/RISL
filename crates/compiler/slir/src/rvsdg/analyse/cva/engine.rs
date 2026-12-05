@@ -47,7 +47,7 @@ impl<'a> Engine<'a> {
         }
     }
 
-    /// Evaluates a supported scalar value. Recursive value-flow traversal must preserve type support.
+    /// Evaluates a supported scalar value, conservatively returning top for discriminants.
     pub fn evaluate_value(
         &mut self,
         key: ValueKey,
@@ -55,6 +55,10 @@ impl<'a> Engine<'a> {
         cache: &mut QueryCache,
     ) -> AbstractValue {
         let ty = key.ty(self.rvsdg);
+
+        if ty.is_discriminant() {
+            return AbstractValue::top(ty);
+        }
 
         debug_assert!(AbstractValue::supports_type(ty));
 
@@ -332,6 +336,9 @@ impl<'a> Engine<'a> {
                         selector.cases(),
                         selector.encoding(),
                     ),
+                    AbstractValue::Unsupported(ty) if ty.is_discriminant() => {
+                        AbstractPredicate::Top
+                    }
                     _ => unreachable!("case selector input is an integer"),
                 };
 

@@ -558,6 +558,7 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
             mir::Rvalue::BinaryOp(op, lhs, rhs) => {
                 let lhs = self.codegen_operand(bx, lhs);
                 let rhs = self.codegen_operand(bx, rhs);
+                let ty = op.ty(lhs.layout.ty, rhs.layout.ty);
 
                 let llresult = match (lhs.val, rhs.val) {
                     (
@@ -574,13 +575,11 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
                     ),
 
                     (OperandValue::Immediate(lhs_val), OperandValue::Immediate(rhs_val)) => {
-                        self.codegen_scalar_binop(bx, *op, lhs_val, rhs_val, lhs.layout.ty)
+                        self.codegen_scalar_binop(bx, *op, lhs_val, rhs_val, lhs.layout.ty, ty)
                     }
 
                     _ => bug!(),
                 };
-
-                let ty = op.ty(lhs.layout.ty, rhs.layout.ty);
 
                 OperandRef {
                     val: OperandValue::Immediate(llresult),
@@ -809,6 +808,7 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
         lhs: Bx::Value,
         rhs: Bx::Value,
         input_ty: Ty,
+        output_ty: Ty,
     ) -> Bx::Value {
         let is_float = input_ty.kind().is_float();
         let is_signed = input_ty.kind().is_signed();
@@ -939,13 +939,14 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
 
                 let is_lt = bx.icmp(pred(mir::BinOp::Lt), lhs, rhs);
                 let is_ne = bx.icmp(pred(mir::BinOp::Ne), lhs, rhs);
+                let ty = bx.immediate_backend_type(&TyAndLayout::expect_from_ty(output_ty));
                 let ge = bx.select(
                     is_ne,
-                    bx.cx().const_i8(Ordering::Greater as i8),
-                    bx.cx().const_i8(Ordering::Equal as i8),
+                    bx.cx().const_int(ty, Ordering::Greater as i64),
+                    bx.cx().const_int(ty, Ordering::Equal as i64),
                 );
 
-                bx.select(is_lt, bx.cx().const_i8(Ordering::Less as i8), ge)
+                bx.select(is_lt, bx.cx().const_int(ty, Ordering::Less as i64), ge)
             }
         }
     }

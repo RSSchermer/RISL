@@ -56,6 +56,7 @@ fn InlineConst(value: slir::cfg::InlineConst) -> impl IntoView {
     match value {
         slir::cfg::InlineConst::U32(v) => view! {{format!("{}u32", v)}}.into_any(),
         slir::cfg::InlineConst::I32(v) => view! {{format!("{}i32", v)}}.into_any(),
+        slir::cfg::InlineConst::Discriminant(v) => view! {{v.to_string()}}.into_any(),
         slir::cfg::InlineConst::F32(v) => view! {{format!("{}f32", v)}}.into_any(),
         slir::cfg::InlineConst::Bool(v) => view! {{format!("{}", v)}}.into_any(),
         slir::cfg::InlineConst::Ptr(v) => view! {

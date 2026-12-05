@@ -306,6 +306,7 @@ impl<'a, 'b, 'c> RegionVisitor<'a, 'b, 'c> {
         match data {
             ConstU32(_) => self.visit_const_u32(node),
             ConstI32(_) => self.visit_const_i32(node),
+            ConstDiscriminant(_) => self.visit_const_discriminant(node),
             ConstF32(_) => self.visit_const_f32(node),
             ConstBool(_) => self.visit_const_bool(node),
             OpAlloca(_) => self.visit_op_alloca(node),
@@ -397,6 +398,15 @@ impl<'a, 'b, 'c> RegionVisitor<'a, 'b, 'c> {
         let (_, binding) =
             self.scf
                 .add_bind_const_i32(self.dst_block, BlockPosition::Append, value);
+
+        self.value_mapping.map_output(node, 0, binding);
+    }
+
+    fn visit_const_discriminant(&mut self, node: rvsdg::Node) {
+        let value = self.rvsdg[node].expect_const_discriminant().value();
+        let (_, binding) =
+            self.scf
+                .add_bind_const_discriminant(self.dst_block, BlockPosition::Append, value);
 
         self.value_mapping.map_output(node, 0, binding);
     }

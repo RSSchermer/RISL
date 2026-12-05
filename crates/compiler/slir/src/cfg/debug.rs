@@ -106,6 +106,9 @@ fn write_inline_const<W: Write>(w: &mut W, inline_const: InlineConst) -> Result 
         InlineConst::I32(v) => {
             write!(w, "{}i32", v)?;
         }
+        InlineConst::Discriminant(v) => {
+            write!(w, "{}", v)?;
+        }
         InlineConst::F32(v) => {
             write!(w, "{}f32", v)?;
         }

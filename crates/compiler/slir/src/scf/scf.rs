@@ -9,7 +9,9 @@ use slotmap::{Key, SlotMap};
 use smallvec::SmallVec;
 
 use crate::intrinsic::Intrinsic;
-use crate::ty::{Int, TY_BOOL, TY_F32, TY_I32, TY_U32, Type, TypeKind, TypeRegistry};
+use crate::ty::{
+    EnumDiscriminant, Int, TY_BOOL, TY_F32, TY_I32, TY_U32, Type, TypeKind, TypeRegistry,
+};
 use crate::{
     BinaryOperator, BranchCase, Constant, ConstantRegistry, Function, Module, StorageBinding,
     StorageBindingRegistry, UnaryOperator, UniformBinding, UniformBindingRegistry,
@@ -473,6 +475,7 @@ pub enum GlobalPtr {
 pub enum ExpressionKind {
     ConstU32(u32),
     ConstI32(i32),
+    ConstDiscriminant(EnumDiscriminant),
     ConstF32(f32),
     ConstBool(bool),
     GlobalPtr(GlobalPtr),
@@ -541,6 +544,7 @@ macro_rules! gen_expression_kind_from {
 gen_expression_kind_from! {
     ConstU32: u32,
     ConstI32: i32,
+    ConstDiscriminant: EnumDiscriminant,
     ConstF32: f32,
     ConstBool: bool,
     GlobalPtr: GlobalPtr,
@@ -634,6 +638,18 @@ impl ExpressionKind {
             *value
         } else {
             panic!("expected a constant i32 expression");
+        }
+    }
+
+    pub fn is_const_discriminant(&self) -> bool {
+        matches!(self, ExpressionKind::ConstDiscriminant(_))
+    }
+
+    pub fn expect_const_discriminant(&self) -> EnumDiscriminant {
+        if let ExpressionKind::ConstDiscriminant(value) = self {
+            *value
+        } else {
+            panic!("expected a constant discriminant expression");
         }
     }
 
@@ -1292,6 +1308,38 @@ impl Scf {
                 expression: Expression {
                     ty: TY_I32,
                     kind: ExpressionKind::ConstI32(value),
+                },
+            }),
+        });
+
+        self.blocks[block].add_statement(position, statement);
+
+        // Adjust the temporary value we set above to the actual statement.
+        self.local_bindings[binding].kind = LocalBindingKind::ExprBinding(statement);
+
+        (statement, binding)
+    }
+
+    pub fn add_bind_const_discriminant(
+        &mut self,
+        block: Block,
+        position: BlockPosition,
+        value: EnumDiscriminant,
+    ) -> (Statement, LocalBinding) {
+        let ty = value.ty();
+        let binding = self.local_bindings.insert(LocalBindingData {
+            ty,
+            // Initialize with a temporary value, remember to adjust after statement initialization.
+            kind: LocalBindingKind::ExprBinding(Statement::default()),
+        });
+
+        let statement = self.statements.insert(StatementData {
+            block,
+            kind: StatementKind::ExprBinding(ExprBinding {
+                binding,
+                expression: Expression {
+                    ty,
+                    kind: ExpressionKind::ConstDiscriminant(value),
                 },
             }),
         });

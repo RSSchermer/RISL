@@ -25,9 +25,9 @@ impl Intrinsic for OpSelect {
 
         let value_kind = ty_registry.kind(then_val);
 
-        if !matches!(&*value_kind, TypeKind::Scalar(_) | TypeKind::Vector(_)) {
+        if !then_val.is_scalar() && !then_val.is_discriminant() && !value_kind.is_vector() {
             return Err(format!(
-                "intrinsic `select` expects scalar or vector values, found `{}`",
+                "intrinsic `select` expects scalar, vector or discriminant values, found `{}`",
                 then_val.to_string(ty_registry)
             ));
         }

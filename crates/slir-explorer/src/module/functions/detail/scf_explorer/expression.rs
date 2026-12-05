@@ -15,6 +15,7 @@ pub fn Expression(expr_binding: slir::scf::Statement) -> impl IntoView {
     match expr_data.kind() {
         ExpressionKind::ConstU32(v) => format!("{}u32", v).into_any(),
         ExpressionKind::ConstI32(v) => format!("{}i32", v).into_any(),
+        ExpressionKind::ConstDiscriminant(v) => v.to_string().into_any(),
         ExpressionKind::ConstF32(v) => format!("{}f32", v).into_any(),
         ExpressionKind::ConstBool(v) => v.to_string().into_any(),
         ExpressionKind::GlobalPtr(ptr) => match ptr {

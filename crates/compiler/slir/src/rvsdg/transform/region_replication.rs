@@ -152,6 +152,7 @@ impl<'a, 'b> RegionReplicator<'a, 'b> {
             Simple(ConstI32(_)) => self.replicate_const_i32_node(node),
             Simple(ConstF32(_)) => self.replicate_const_f32_node(node),
             Simple(ConstBool(_)) => self.replicate_const_bool_node(node),
+            Simple(ConstDiscriminant(_)) => self.replicate_const_discriminant_node(node),
             Simple(ConstPredicate(_)) => self.replicate_const_predicate_node(node),
             Simple(ConstFallback(_)) => self.replicate_const_fallback_node(node),
             Simple(OpAlloca(op)) => self
@@ -465,6 +466,12 @@ impl<'a, 'b> RegionReplicator<'a, 'b> {
         let value = self.rvsdg[node].expect_const_predicate().value();
 
         self.rvsdg.add_const_predicate(self.dst_region, value)
+    }
+
+    fn replicate_const_discriminant_node(&mut self, node: Node) -> Node {
+        let value = self.rvsdg[node].expect_const_discriminant().value();
+
+        self.rvsdg.add_const_discriminant(self.dst_region, value)
     }
 
     fn replicate_const_fallback_node(&mut self, node: Node) -> Node {

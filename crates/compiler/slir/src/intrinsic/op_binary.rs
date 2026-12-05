@@ -294,11 +294,11 @@ fn check_eq_op(
     lhs: Type,
     rhs: Type,
 ) -> Result<Type, String> {
-    if lhs.is_scalar() && lhs == rhs {
+    if (lhs.is_scalar() || lhs.is_discriminant()) && lhs == rhs {
         Ok(TY_BOOL)
     } else {
         Err(format!(
-            "the `{}` operator expects its operand to be scalar values of the same type (got `{}` \
+            "the `{}` operator expects scalar or discriminant values of the same type (got `{}` \
             and `{}`)",
             op,
             lhs.to_string(ty),

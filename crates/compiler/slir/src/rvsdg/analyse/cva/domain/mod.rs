@@ -97,6 +97,7 @@ impl AbstractValue {
             }
             ScalarConstant::I32(value) => Self::I32(AbstractI32::from_constant(value)),
             ScalarConstant::U32(value) => Self::U32(AbstractU32::from_constant(value)),
+            ScalarConstant::Discriminant(value) => Self::Unsupported(value.ty()),
             ScalarConstant::Predicate(value) => {
                 Self::Predicate(AbstractPredicate::from_constant(value))
             }
@@ -188,13 +189,14 @@ impl AbstractValue {
     ///
     /// # Panics
     ///
-    /// Panics if this is a predicate or unsupported value.
+    /// Panics if this is a predicate or unsupported value other than a discriminant.
     pub fn to_abstract_i32(&self) -> AbstractI32 {
         match self {
             Self::Bool(value) => value.to_abstract_i32(),
             Self::F32(value) => value.to_abstract_i32(),
             Self::I32(value) => value.clone(),
             Self::U32(value) => value.to_abstract_i32(),
+            Self::Unsupported(ty) if ty.is_discriminant() => AbstractI32::top(),
             Self::Predicate(_) | Self::Unsupported(_) => {
                 panic!("abstract value cannot be converted to i32")
             }
@@ -205,13 +207,14 @@ impl AbstractValue {
     ///
     /// # Panics
     ///
-    /// Panics if this is a predicate or unsupported value.
+    /// Panics if this is a predicate or unsupported value other than a discriminant.
     pub fn to_abstract_u32(&self) -> AbstractU32 {
         match self {
             Self::Bool(value) => value.to_abstract_u32(),
             Self::F32(value) => value.to_abstract_u32(),
             Self::I32(value) => value.to_abstract_u32(),
             Self::U32(value) => value.clone(),
+            Self::Unsupported(ty) if ty.is_discriminant() => AbstractU32::top(),
             Self::Predicate(_) | Self::Unsupported(_) => {
                 panic!("abstract value cannot be converted to u32")
             }
@@ -281,6 +284,11 @@ impl AbstractValue {
         use BinaryOperator::*;
 
         match (self, operator, other) {
+            (Self::Unsupported(left), Eq | NotEq, Self::Unsupported(right))
+                if left == right && left.is_discriminant() =>
+            {
+                Self::Bool(AbstractBool::Top)
+            }
             (Self::Bool(left), And, Self::Bool(right)) => left.abstract_and(right).into(),
             (Self::Bool(left), Or, Self::Bool(right)) => left.abstract_or(right).into(),
             (Self::Bool(left), Eq, Self::Bool(right)) => left.abstract_eq(right).into(),
@@ -351,6 +359,11 @@ impl AbstractValue {
         use BinaryOperator::*;
 
         match (self, operator, other, res) {
+            (Self::Unsupported(left), Eq | NotEq, Self::Unsupported(right), Self::Bool(_))
+                if left == right && left.is_discriminant() =>
+            {
+                (self.clone(), other.clone())
+            }
             (Self::Bool(left), And, Self::Bool(right), Self::Bool(res)) => {
                 into_abstract_value_pair(left.abstract_and_inv(right, res))
             }
@@ -555,6 +568,7 @@ impl AbstractValue {
             (Self::F32(value), ScalarConstant::F32(bits)) => value.contains(f32::from_bits(bits)),
             (Self::I32(value), ScalarConstant::I32(constant)) => value.contains(constant),
             (Self::U32(value), ScalarConstant::U32(constant)) => value.contains(constant),
+            (Self::Unsupported(ty), ScalarConstant::Discriminant(constant)) => *ty == constant.ty(),
             (Self::Predicate(value), ScalarConstant::Predicate(constant)) => {
                 value.contains(constant)
             }

@@ -228,6 +228,7 @@ impl RegionIdentityChecker {
                 n0.value().to_bits() == n1.value().to_bits()
             }
             (ConstBool(n0), ConstBool(n1)) => n0.value() == n1.value(),
+            (ConstDiscriminant(n0), ConstDiscriminant(n1)) => n0.value() == n1.value(),
             (ConstPredicate(n0), ConstPredicate(n1)) => n0.value() == n1.value(),
             (ConstFallback(_), ConstFallback(_)) => true,
             (OpAlloca(n0), OpAlloca(n1)) => n0.intrinsic() == n1.intrinsic(),

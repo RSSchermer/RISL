@@ -536,6 +536,9 @@ impl<'a> RegionBuilder<'a> {
         let (ty, producer) = match c {
             InlineConst::U32(v) => (TY_U32, self.rvsdg.add_const_u32(self.region, v)),
             InlineConst::I32(v) => (TY_I32, self.rvsdg.add_const_i32(self.region, v)),
+            InlineConst::Discriminant(v) => {
+                (v.ty(), self.rvsdg.add_const_discriminant(self.region, v))
+            }
             InlineConst::F32(v) => (
                 TY_F32,
                 self.rvsdg.add_const_f32(self.region, v.into_inner()),

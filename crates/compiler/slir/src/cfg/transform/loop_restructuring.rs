@@ -4,7 +4,9 @@ use rustc_hash::FxHashSet;
 use crate::cfg::analyze::strongly_connected_components::{
     SccStructure, StronglyConnectedComponent, strongly_connected_components,
 };
-use crate::cfg::{BasicBlock, BlockPosition, BranchSelector, Cfg, Edge, LocalBinding, Terminator};
+use crate::cfg::{
+    BasicBlock, BlockPosition, BranchSelector, Cfg, Edge, InlineConst, LocalBinding, Terminator,
+};
 use crate::ty::{TY_BOOL, TY_U32};
 use crate::{BinaryOperator, Function, UnaryOperator};
 
@@ -102,13 +104,18 @@ fn normalize_terminator(cfg: &mut Cfg, reentry_edge: Edge) {
             let value = *value;
             let case = cases[0];
 
-            let case_val = if encoding.signed {
-                crate::cfg::InlineConst::I32(
+            let case_val = if cfg.value_ty(&value.into()).is_discriminant() {
+                InlineConst::Discriminant(
+                    case.try_cast_discriminant(*encoding)
+                        .expect("invalid discriminant case"),
+                )
+            } else if encoding.signed {
+                InlineConst::I32(
                     case.decode_i32(encoding.size)
                         .expect("invalid i32 branch case"),
                 )
             } else {
-                crate::cfg::InlineConst::U32(
+                InlineConst::U32(
                     case.decode_u32(encoding.size)
                         .expect("invalid u32 branch case"),
                 )

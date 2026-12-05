@@ -20,7 +20,6 @@ pub struct TyAndLayout {
 impl TyAndLayout {
     pub fn is_scalar_enum(&self) -> bool {
         matches!(self.layout.abi, ValueAbi::Scalar(_))
-            && matches!(self.layout.variants, VariantsShape::Multiple { .. })
             && matches!(self.ty.kind(), TyKind::RigidTy(RigidTy::Adt(def, _))
                 if def.kind().is_enum()
                     && def.variants_iter().all(|variant| variant.fields().is_empty()))

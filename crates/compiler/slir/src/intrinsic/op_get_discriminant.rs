@@ -30,7 +30,7 @@ impl Intrinsic for OpGetDiscriminant {
             ));
         };
 
-        Ok(Some(enum_data.discriminant_ty.backend_ty()))
+        Ok(Some(enum_data.discriminant_ty.to_discriminant()))
     }
 
     fn affects_state(&self) -> bool {

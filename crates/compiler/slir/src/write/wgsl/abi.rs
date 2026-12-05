@@ -9,7 +9,7 @@
 use rustc_hash::FxHashMap;
 
 use crate::Module;
-use crate::ty::{ScalarKind, Struct, Type, TypeKind, TypeRegistry};
+use crate::ty::{IntSize, ScalarKind, Struct, Type, TypeKind, TypeRegistry};
 
 fn add(a: u64, b: u64, path: &str) -> u64 {
     let Some(size) = a.checked_add(b) else {
@@ -92,6 +92,19 @@ impl AbiLayouts {
         }
 
         let layout = match &*registry.kind(ty) {
+            TypeKind::Discriminant(int) => {
+                assert_eq!(
+                    int.size,
+                    IntSize::I32,
+                    "WGSL buffer layout at {path}: narrow or wide discriminants have no native \
+                    WGSL buffer layout; only 32-bit discriminants are ABI compatible"
+                );
+
+                TypeLayout {
+                    align: 4,
+                    size: Some(4),
+                }
+            }
             TypeKind::Scalar(ScalarKind::I32)
             | TypeKind::Scalar(ScalarKind::U32)
             | TypeKind::Scalar(ScalarKind::F32)

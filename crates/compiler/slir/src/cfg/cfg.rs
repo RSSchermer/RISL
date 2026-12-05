@@ -10,7 +10,9 @@ use smallvec::{SmallVec, smallvec};
 use thin_vec::{ThinVec, thin_vec};
 
 use crate::intrinsic::Intrinsic;
-use crate::ty::{Int, TY_BOOL, TY_F32, TY_I32, TY_U32, Type, TypeKind, TypeRegistry};
+use crate::ty::{
+    EnumDiscriminant, Int, TY_BOOL, TY_F32, TY_I32, TY_U32, Type, TypeKind, TypeRegistry,
+};
 use crate::{
     BinaryOperator, BranchCase, Constant, Function, Module, StorageBinding, UnaryOperator,
     UniformBinding, WorkgroupBinding, intrinsic,
@@ -82,6 +84,7 @@ pub enum RootIdentifier {
 pub enum InlineConst {
     U32(u32),
     I32(i32),
+    Discriminant(EnumDiscriminant),
     F32(OrderedFloat<f32>),
     Bool(bool),
     Ptr(ConstPtr),
@@ -92,6 +95,7 @@ impl InlineConst {
         match self {
             InlineConst::U32(_) => TY_U32,
             InlineConst::I32(_) => TY_I32,
+            InlineConst::Discriminant(v) => v.ty(),
             InlineConst::F32(_) => TY_F32,
             InlineConst::Bool(_) => TY_BOOL,
             InlineConst::Ptr(ptr) => ptr.ty(),
@@ -130,6 +134,14 @@ impl InlineConst {
         }
     }
 
+    pub fn expect_discriminant(&self) -> EnumDiscriminant {
+        if let InlineConst::Discriminant(v) = self {
+            *v
+        } else {
+            panic!("expected a discriminant constant")
+        }
+    }
+
     pub fn expect_ptr(&self) -> ConstPtr {
         if let InlineConst::Ptr(ptr) = self {
             *ptr
@@ -145,11 +157,18 @@ impl From<f32> for InlineConst {
     }
 }
 
+impl From<EnumDiscriminant> for InlineConst {
+    fn from(value: EnumDiscriminant) -> Self {
+        InlineConst::Discriminant(value)
+    }
+}
+
 impl fmt::Display for InlineConst {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             InlineConst::U32(v) => write!(f, "{}u32", v),
             InlineConst::I32(v) => write!(f, "{}i32", v),
+            InlineConst::Discriminant(v) => write!(f, "{}", v),
             InlineConst::F32(v) => write!(f, "{}f32", v),
             InlineConst::Bool(v) => write!(f, "{}", v),
             InlineConst::Ptr(_) => write!(f, "ptr"),
@@ -212,6 +231,12 @@ impl From<u32> for Value {
 impl From<i32> for Value {
     fn from(value: i32) -> Self {
         InlineConst::I32(value).into()
+    }
+}
+
+impl From<EnumDiscriminant> for Value {
+    fn from(value: EnumDiscriminant) -> Self {
+        InlineConst::Discriminant(value).into()
     }
 }
 

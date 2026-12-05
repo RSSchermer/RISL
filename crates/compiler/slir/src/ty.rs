@@ -35,6 +35,10 @@ impl Type {
     pub fn is_numeric_scalar(&self) -> bool {
         matches!(*self, TY_U32 | TY_I32 | TY_F32)
     }
+
+    pub fn is_discriminant(&self) -> bool {
+        matches!(self.0, TypeInner::Discriminant(_))
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Debug)]
@@ -72,6 +76,7 @@ enum TypeInner {
     PtrU32,
     Dummy,
     Registered(usize),
+    Discriminant(Int),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Debug)]
@@ -516,6 +521,19 @@ impl Int {
     pub fn backend_ty(&self) -> Type {
         if self.signed { TY_I32 } else { TY_U32 }
     }
+
+    pub fn assert_supported_discriminant(&self) {
+        assert!(
+            matches!(self.size, IntSize::I8 | IntSize::I16 | IntSize::I32),
+            "discriminant widths greater than 32 bits are not supported"
+        );
+    }
+
+    pub fn to_discriminant(&self) -> Type {
+        self.assert_supported_discriminant();
+
+        Type(TypeInner::Discriminant(*self))
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Debug)]
@@ -538,7 +556,7 @@ impl IntSize {
         }
     }
 
-    fn mask(&self) -> u128 {
+    pub fn mask(&self) -> u128 {
         match self {
             IntSize::I8 => 0xFF,
             IntSize::I16 => 0xFFFF,
@@ -549,19 +567,54 @@ impl IntSize {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Debug)]
 pub struct EnumDiscriminant {
     pub value: u128,
     pub ty: Int,
 }
 
 impl EnumDiscriminant {
+    /// The logical discriminant type, retaining the native width and signedness.
+    pub fn ty(&self) -> Type {
+        self.ty.to_discriminant()
+    }
+
+    /// Decodes exactly the native number of little-endian bytes as a discriminant bit pattern.
+    pub fn from_bytes(ty: Int, bytes: &[u8]) -> Self {
+        ty.assert_supported_discriminant();
+        assert_eq!(
+            bytes.len(),
+            ty.size.bytes(),
+            "incorrect discriminant byte width"
+        );
+
+        let mut value = [0; 16];
+
+        value[..bytes.len()].copy_from_slice(bytes);
+
+        Self {
+            value: u128::from_le_bytes(value),
+            ty,
+        }
+    }
+
+    /// The native-width little-endian bit pattern, without sign extension or padding.
+    pub fn bytes(&self) -> Vec<u8> {
+        self.ty();
+
+        self.value.to_le_bytes()[..self.ty.size.bytes()].to_vec()
+    }
+
     pub fn backend_ty(&self) -> Type {
         self.ty.backend_ty()
     }
 
     pub fn to_u32(&self) -> u32 {
-        self.value as u32
+        if self.ty.signed {
+            self.to_i32() as u32
+        } else {
+            self.value as u32
+        }
     }
 
     pub fn to_i32(&self) -> i32 {
@@ -585,6 +638,26 @@ impl EnumDiscriminant {
     }
 }
 
+impl fmt::Display for EnumDiscriminant {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.ty.signed {
+            write!(
+                f,
+                "discriminant({}i{})",
+                self.to_i32(),
+                self.ty.size.bytes() * 8
+            )
+        } else {
+            write!(
+                f,
+                "discriminant({}u{})",
+                self.to_u32(),
+                self.ty.size.bytes() * 8
+            )
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Debug)]
 pub struct StructField {
     pub offset: u64,
@@ -595,6 +668,7 @@ pub struct StructField {
 #[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Debug)]
 pub enum TypeKind {
     Scalar(ScalarKind),
+    Discriminant(Int),
     Atomic(ScalarKind),
     Vector(Vector),
     Matrix(Matrix),
@@ -628,6 +702,18 @@ impl TypeKind {
             scalar
         } else {
             panic!("not a scalar type");
+        }
+    }
+
+    pub fn is_discriminant(&self) -> bool {
+        matches!(self, TypeKind::Discriminant(_))
+    }
+
+    pub fn expect_discriminant(&self) -> Int {
+        if let TypeKind::Discriminant(int) = self {
+            *int
+        } else {
+            panic!("not a discriminant type");
         }
     }
 
@@ -715,6 +801,11 @@ impl TypeKind {
     fn to_string(&self, ty_registry: &TypeRegistry) -> String {
         match self {
             TypeKind::Scalar(scalar) => scalar.to_string(),
+            TypeKind::Discriminant(int) => format!(
+                "discriminant<{}{}>",
+                if int.signed { "i" } else { "u" },
+                int.size.bytes() * 8
+            ),
             TypeKind::Atomic(scalar) => format!("atomic<{}>", scalar),
             TypeKind::Vector(v) => v.to_string(),
             TypeKind::Matrix(m) => m.to_string(),
@@ -833,6 +924,24 @@ pub const TY_KIND_U32: TypeKind = TypeKind::Scalar(ScalarKind::U32);
 pub const TY_KIND_I32: TypeKind = TypeKind::Scalar(ScalarKind::I32);
 pub const TY_KIND_F32: TypeKind = TypeKind::Scalar(ScalarKind::F32);
 pub const TY_KIND_BOOL: TypeKind = TypeKind::Scalar(ScalarKind::Bool);
+pub const TY_KIND_DISCRIMINANT_U8: TypeKind = TypeKind::Discriminant(Int {
+    size: IntSize::I8,
+    signed: false,
+});
+pub const TY_KIND_DISCRIMINANT_I8: TypeKind = TypeKind::Discriminant(Int {
+    size: IntSize::I8,
+    signed: true,
+});
+pub const TY_KIND_DISCRIMINANT_U16: TypeKind = TypeKind::Discriminant(Int {
+    size: IntSize::I16,
+    signed: false,
+});
+pub const TY_KIND_DISCRIMINANT_I16: TypeKind = TypeKind::Discriminant(Int {
+    size: IntSize::I16,
+    signed: true,
+});
+pub const TY_KIND_DISCRIMINANT_U32: TypeKind = TypeKind::Discriminant(Int::U32);
+pub const TY_KIND_DISCRIMINANT_I32: TypeKind = TypeKind::Discriminant(Int::I32);
 pub const TY_KIND_VEC2_U32: TypeKind = TypeKind::Vector(Vector {
     scalar: ScalarKind::U32,
     size: VectorSize::Two,
@@ -938,6 +1047,24 @@ pub const TY_U32: Type = Type(TypeInner::U32);
 pub const TY_I32: Type = Type(TypeInner::I32);
 pub const TY_F32: Type = Type(TypeInner::F32);
 pub const TY_BOOL: Type = Type(TypeInner::Bool);
+pub const TY_DISCRIMINANT_U8: Type = Type(TypeInner::Discriminant(Int {
+    size: IntSize::I8,
+    signed: false,
+}));
+pub const TY_DISCRIMINANT_I8: Type = Type(TypeInner::Discriminant(Int {
+    size: IntSize::I8,
+    signed: true,
+}));
+pub const TY_DISCRIMINANT_U16: Type = Type(TypeInner::Discriminant(Int {
+    size: IntSize::I16,
+    signed: false,
+}));
+pub const TY_DISCRIMINANT_I16: Type = Type(TypeInner::Discriminant(Int {
+    size: IntSize::I16,
+    signed: true,
+}));
+pub const TY_DISCRIMINANT_U32: Type = Type(TypeInner::Discriminant(Int::U32));
+pub const TY_DISCRIMINANT_I32: Type = Type(TypeInner::Discriminant(Int::I32));
 pub const TY_VEC2_U32: Type = Type(TypeInner::Vec2U32);
 pub const TY_VEC2_I32: Type = Type(TypeInner::Vec2I32);
 pub const TY_VEC2_F32: Type = Type(TypeInner::Vec2F32);
@@ -976,6 +1103,7 @@ pub struct TypeRegistry {
 impl TypeRegistry {
     pub fn register(&self, ty_kind: TypeKind) -> Type {
         match &ty_kind {
+            TypeKind::Discriminant(int) => return int.to_discriminant(),
             TypeKind::Scalar(ScalarKind::I32) => return TY_I32,
             TypeKind::Scalar(ScalarKind::U32) => return TY_U32,
             TypeKind::Scalar(ScalarKind::F32) => return TY_F32,
@@ -1139,6 +1267,19 @@ impl TypeRegistry {
             TypeInner::Predicate => KindRef::from_static(&TY_KIND_PREDICATE),
             TypeInner::PtrU32 => KindRef::from_static(&TY_KIND_PTR_U32),
             TypeInner::Dummy => KindRef::from_static(&TY_KIND_DUMMY),
+            TypeInner::Discriminant(int) => {
+                let kind = match (int.size, int.signed) {
+                    (IntSize::I8, false) => &TY_KIND_DISCRIMINANT_U8,
+                    (IntSize::I8, true) => &TY_KIND_DISCRIMINANT_I8,
+                    (IntSize::I16, false) => &TY_KIND_DISCRIMINANT_U16,
+                    (IntSize::I16, true) => &TY_KIND_DISCRIMINANT_I16,
+                    (IntSize::I32, false) => &TY_KIND_DISCRIMINANT_U32,
+                    (IntSize::I32, true) => &TY_KIND_DISCRIMINANT_I32,
+                    _ => panic!("discriminant widths greater than 32 bits are not supported"),
+                };
+
+                KindRef::from_static(kind)
+            }
             TypeInner::Registered(index) => {
                 let store = self.store.read().unwrap_or_else(PoisonError::into_inner);
                 let boxed = store.get_index(index).expect("unregistered type");
@@ -1275,6 +1416,24 @@ impl Deref for KindRef<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_discriminant_type_constants() {
+        let registry = TypeRegistry::default();
+
+        for (ty, kind) in [
+            (TY_DISCRIMINANT_U8, TY_KIND_DISCRIMINANT_U8),
+            (TY_DISCRIMINANT_I8, TY_KIND_DISCRIMINANT_I8),
+            (TY_DISCRIMINANT_U16, TY_KIND_DISCRIMINANT_U16),
+            (TY_DISCRIMINANT_I16, TY_KIND_DISCRIMINANT_I16),
+            (TY_DISCRIMINANT_U32, TY_KIND_DISCRIMINANT_U32),
+            (TY_DISCRIMINANT_I32, TY_KIND_DISCRIMINANT_I32),
+        ] {
+            assert!(ty.is_discriminant());
+            assert_eq!(*registry.kind(ty), kind);
+            assert_eq!(registry.register(kind), ty);
+        }
+    }
 
     #[test]
     fn test_discriminant_backend_sign_extension() {

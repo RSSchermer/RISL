@@ -27,7 +27,7 @@ impl Intrinsic for OpExtractDiscriminant {
             ));
         };
 
-        Ok(Some(enum_ty.discriminant_ty.backend_ty()))
+        Ok(Some(enum_ty.discriminant_ty.to_discriminant()))
     }
 
     fn affects_state(&self) -> bool {

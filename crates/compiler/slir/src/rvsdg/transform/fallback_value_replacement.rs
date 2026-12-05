@@ -1,7 +1,7 @@
 use crate::Module;
 use crate::rvsdg::visit::region_nodes::{self, RegionNodesVisitor, visit_region};
 use crate::rvsdg::{Node, NodeKind, Region, Rvsdg, SimpleNode, ValueOrigin};
-use crate::ty::{TY_BOOL, TY_F32, TY_I32, TY_U32};
+use crate::ty::{EnumDiscriminant, TY_BOOL, TY_F32, TY_I32, TY_U32};
 
 pub struct FallbackValueReplacer {
     queue: Vec<(Node, Region)>,
@@ -28,6 +28,11 @@ impl FallbackValueReplacer {
                 TY_I32 => rvsdg.add_const_i32(region, 0),
                 TY_F32 => rvsdg.add_const_f32(region, 0.0),
                 TY_BOOL => rvsdg.add_const_bool(region, false),
+                _ if ty.is_discriminant() => {
+                    let ty = rvsdg.ty().kind(ty).expect_discriminant();
+
+                    rvsdg.add_const_discriminant(region, EnumDiscriminant { value: 0, ty })
+                }
                 _ => panic!(
                     "unsupported ConstFallback type `{:?}` for node `{:?}",
                     ty, node

@@ -14,7 +14,7 @@ use crate::rvsdg::{
     Connectivity, Node, NodeKind, Region, Rvsdg, SimpleNode, ValueInput, ValueOrigin, ValueUser,
 };
 use crate::ty::{EnumDiscriminant, Type, TypeKind, TypeRegistry};
-use crate::{AllocId, Allocation, Constant, Module, ty};
+use crate::{AllocId, Allocation, Constant, Module};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ConstEnumReplacement {
@@ -128,7 +128,7 @@ impl<'a> EnumReplacer<'a> {
             .kind(self.enum_ty)
             .expect_enum()
             .discriminant_ty
-            .backend_ty();
+            .to_discriminant();
         let discr_ptr_ty = self.ty.register(TypeKind::Ptr(discr_ty));
         let discriminant_node = self.rvsdg.add_op_alloca(region, discr_ty);
 
@@ -192,7 +192,7 @@ impl<'a> EnumReplacer<'a> {
         };
         let enum_kind = self.ty.kind(enum_ty);
         let enum_data = enum_kind.expect_enum();
-        let discriminant_ty = enum_data.discriminant_ty.backend_ty();
+        let discriminant_ty = enum_data.discriminant_ty.to_discriminant();
 
         let discriminant_ty = if is_pointer {
             self.ty.register(TypeKind::Ptr(discriminant_ty))
@@ -259,23 +259,24 @@ impl<'a> EnumReplacer<'a> {
 
         // Resolve a new discriminant constant node
         let discr_name = format!("{}.discriminant", constant.name);
-        let discr_ty = discriminant.backend_ty();
-
         let discr_constant = Constant {
             name: Intern::new(discr_name),
             module: constant.module,
         };
 
         if !module.constants.contains(discr_constant) {
-            let discr_bytes = discriminant.backend_bytes();
+            let discr_bytes = discriminant.bytes();
 
             let discr_alloc_id = module
                 .allocations
                 .register(Allocation { bytes: discr_bytes });
 
-            module
-                .constants
-                .register_byte_data(discr_constant, discr_ty, discr_alloc_id, 0);
+            module.constants.register_byte_data(
+                discr_constant,
+                discriminant.ty(),
+                discr_alloc_id,
+                0,
+            );
         }
 
         let discr_node = self.rvsdg.register_constant(module, discr_constant);
@@ -297,7 +298,7 @@ impl<'a> EnumReplacer<'a> {
         }
         let variant_node = self.rvsdg.register_constant(module, variant_constant);
 
-        let discriminant_ptr_ty = self.ty.register(TypeKind::Ptr(discr_ty));
+        let discriminant_ptr_ty = self.ty.register(TypeKind::Ptr(discriminant.ty()));
         let discr_dep_index = self
             .rvsdg
             .add_function_dependency(function_node, discr_node);
@@ -623,16 +624,8 @@ impl<'a> EnumReplacer<'a> {
             value: enum_data.variants[variant_index as usize].discriminant,
             ty: enum_data.discriminant_ty,
         };
-        let discr_ty = discriminant.backend_ty();
-
-        let discr_node = match discr_ty {
-            ty::TY_U32 => self.rvsdg.add_const_u32(region, discriminant.to_u32()),
-            ty::TY_I32 => self.rvsdg.add_const_i32(region, discriminant.to_i32()),
-            _ => panic!(
-                "unsupported backend type for enum discriminant: {:?}",
-                discr_ty
-            ),
-        };
+        let discr_ty = discriminant.ty.to_discriminant();
+        let discr_node = self.rvsdg.add_const_discriminant(region, discriminant);
 
         self.rvsdg.add_op_store(
             region,
@@ -1343,8 +1336,8 @@ mod tests {
     use super::*;
     use crate::rvsdg::{StateOrigin, ValueOutput};
     use crate::ty::{
-        Enum, EnumTagEncoding, EnumVariant, Int, IntSize, Struct, StructField, TY_DUMMY,
-        TY_PREDICATE, TY_PTR_U32, TY_U32,
+        Enum, EnumTagEncoding, EnumVariant, Int, IntSize, Struct, StructField, TY_DISCRIMINANT_U32,
+        TY_DUMMY, TY_PREDICATE, TY_PTR_U32, TY_U32,
     };
     use crate::{BranchCase, ConstantKind, FnArg, FnSig, Function, Module, Symbol, thin_set};
 
@@ -1484,7 +1477,7 @@ mod tests {
         );
         let switch_1_predicate = rvsdg.add_op_case_to_branch_selector(
             region,
-            ValueInput::output(TY_U32, get_discr_node, 0),
+            ValueInput::output(TY_DISCRIMINANT_U32, get_discr_node, 0),
             Int::U32,
             [BranchCase::from(0u32)],
         );
@@ -1574,8 +1567,8 @@ mod tests {
 
         assert_eq!(
             discriminant_data.ty(),
-            TY_U32,
-            "the discriminant alloca should have a `u32` type"
+            TY_DISCRIMINANT_U32,
+            "the discriminant alloca should retain its logical type"
         );
 
         assert_eq!(
@@ -1648,11 +1641,14 @@ mod tests {
             );
         };
 
-        let variant_index_0_data = rvsdg[variant_index_0_node].expect_const_u32();
+        let variant_index_0_data = rvsdg[variant_index_0_node].expect_const_discriminant();
 
         assert_eq!(
             variant_index_0_data.value(),
-            0,
+            EnumDiscriminant {
+                value: 0,
+                ty: Int::U32
+            },
             "the discriminant stored in the first branch of the first switch node should be `0`"
         );
 
@@ -1698,12 +1694,15 @@ mod tests {
             );
         };
 
-        let variant_index_1_data = rvsdg[variant_index_1_node].expect_const_u32();
+        let variant_index_1_data = rvsdg[variant_index_1_node].expect_const_discriminant();
 
         assert_eq!(
             variant_index_1_data.value(),
-            1,
-            "the discriminant stored in the second branch of the first switch node should be `0`"
+            EnumDiscriminant {
+                value: 1,
+                ty: Int::U32
+            },
+            "the discriminant stored in the second branch of the first switch node should be `1`"
         );
 
         assert_eq!(
@@ -1940,7 +1939,7 @@ mod tests {
                     ty: TY_PREDICATE,
                     shader_io_binding: None,
                 }],
-                ret_ty: Some(TY_U32),
+                ret_ty: Some(TY_DISCRIMINANT_U32),
             },
         );
 
@@ -2041,6 +2040,7 @@ mod tests {
     #[test]
     fn test_enum_replacement_extract_loaded_value() {
         let mut module = Module::new(Symbol::from_ref("test"));
+        let discriminant_ptr_ty = module.ty.register(TypeKind::Ptr(TY_DISCRIMINANT_U32));
         let function = Function {
             name: Symbol::from_ref("main"),
             module: module.name,
@@ -2099,7 +2099,7 @@ mod tests {
                     ty: variant_ptr_ty,
                     shader_io_binding: None,
                 }],
-                ret_ty: Some(TY_U32),
+                ret_ty: Some(TY_DISCRIMINANT_U32),
             },
         );
 
@@ -2149,7 +2149,7 @@ mod tests {
             panic!("the result should connect to the discriminant load");
         };
         let discriminant_input = rvsdg[discriminant_load].expect_op_load().ptr_input();
-        assert_eq!(discriminant_input.ty, TY_PTR_U32);
+        assert_eq!(discriminant_input.ty, discriminant_ptr_ty);
         let ValueOrigin::Output {
             producer: discriminant_alloca,
             output: 0,
@@ -2157,7 +2157,10 @@ mod tests {
         else {
             panic!("the discriminant load should connect to an alloca");
         };
-        assert_eq!(rvsdg[discriminant_alloca].expect_op_alloca().ty(), TY_U32);
+        assert_eq!(
+            rvsdg[discriminant_alloca].expect_op_alloca().ty(),
+            TY_DISCRIMINANT_U32
+        );
 
         let variant_input = rvsdg[store].expect_op_store().value_input();
         assert_eq!(variant_input.ty, variant_1_ty);
@@ -2182,6 +2185,7 @@ mod tests {
     #[test]
     fn test_enum_replacement_copy_known_constant() {
         let mut module = Module::new(Symbol::from_ref("test"));
+        let discriminant_ptr_ty = module.ty.register(TypeKind::Ptr(TY_DISCRIMINANT_U32));
         let function = Function {
             name: Symbol::from_ref("main"),
             module: module.name,
@@ -2304,7 +2308,7 @@ mod tests {
 
         let discriminant_load = *loads
             .iter()
-            .find(|node| rvsdg[**node].expect_op_load().ptr_input().ty == TY_PTR_U32)
+            .find(|node| rvsdg[**node].expect_op_load().ptr_input().ty == discriminant_ptr_ty)
             .unwrap();
         let active_load = *loads
             .iter()
@@ -2313,7 +2317,7 @@ mod tests {
 
         assert_eq!(
             *rvsdg[discriminant_load].expect_op_load().ptr_input(),
-            ValueInput::argument(TY_PTR_U32, 1),
+            ValueInput::argument(discriminant_ptr_ty, 1),
         );
         assert_eq!(
             *rvsdg[active_load].expect_op_load().ptr_input(),
@@ -2336,7 +2340,10 @@ mod tests {
             panic!("the discriminant constant should contain byte data");
         };
 
-        assert_eq!(module.constants[discriminant_constant].ty(), TY_U32);
+        assert_eq!(
+            module.constants[discriminant_constant].ty(),
+            TY_DISCRIMINANT_U32
+        );
         assert_eq!(
             &module.allocations[discriminant_alloc].bytes[discriminant_offset..],
             &[42, 0, 0, 0],
@@ -2359,7 +2366,7 @@ mod tests {
 
         let discriminant_store = *stores
             .iter()
-            .find(|node| rvsdg[**node].expect_op_store().value_input().ty == TY_U32)
+            .find(|node| rvsdg[**node].expect_op_store().value_input().ty == TY_DISCRIMINANT_U32)
             .unwrap();
         let active_store = *stores
             .iter()
@@ -2368,7 +2375,7 @@ mod tests {
 
         assert_eq!(
             *rvsdg[discriminant_store].expect_op_store().value_input(),
-            ValueInput::output(TY_U32, discriminant_load, 0),
+            ValueInput::output(TY_DISCRIMINANT_U32, discriminant_load, 0),
         );
         assert_eq!(
             *rvsdg[active_store].expect_op_store().value_input(),
@@ -2395,7 +2402,7 @@ mod tests {
 
         assert_eq!(
             rvsdg[discriminant_destination].expect_op_alloca().ty(),
-            TY_U32
+            TY_DISCRIMINANT_U32
         );
         assert_eq!(rvsdg[active_destination].expect_op_alloca().ty(), active_ty);
 

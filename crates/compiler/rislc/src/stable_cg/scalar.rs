@@ -1,6 +1,6 @@
 use rustc_middle::bug;
 use rustc_public::abi;
-use rustc_public::abi::{FloatLength, Primitive};
+use rustc_public::abi::{FloatLength, IntegerLength, Primitive};
 use rustc_public::mir::alloc::AllocId;
 use rustc_public::target::MachineInfo;
 use rustc_public::ty::{Allocation, Prov, RigidTy, TyKind};
@@ -14,6 +14,11 @@ pub enum Scalar {
     I32(i32),
     F32(f32),
     Bool(bool),
+    Discriminant {
+        value: u128,
+        length: IntegerLength,
+        signed: bool,
+    },
     Pointer(Pointer),
 }
 
@@ -37,6 +42,22 @@ impl Scalar {
         let data = allocation.read_partial_uint(offset..end).expect(
             "not enough data in allocation to satisfy the size requirements of the scalar ABI",
         );
+
+        if layout
+            .clone()
+            .unpack_immediate_or_scalar_pair()
+            .is_scalar_enum()
+        {
+            let Primitive::Int { length, signed } = abi.primitive() else {
+                bug!("expected integer scalar enum");
+            };
+
+            return Scalar::Discriminant {
+                value: data,
+                length: *length,
+                signed: *signed,
+            };
+        }
 
         if layout.scalar_is_bool(abi) {
             return Scalar::Bool(data == 1);

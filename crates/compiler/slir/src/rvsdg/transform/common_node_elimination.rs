@@ -5,7 +5,7 @@ use crate::rvsdg::visit::region_nodes::RegionNodesVisitor;
 use crate::rvsdg::{
     Connectivity, Node, NodeKind, Region, Rvsdg, SimpleNode, ValueInput, ValueOrigin, visit,
 };
-use crate::ty::{Int, Matrix, Type, Vector};
+use crate::ty::{EnumDiscriminant, Int, Matrix, Type, Vector};
 use crate::{BinaryOperator, BranchCase, UnaryOperator};
 
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -14,6 +14,7 @@ enum SimpleNodeMetadata {
     ConstI32(i32),
     ConstF32(u32), // Use u32 bits for Hash/Eq
     ConstBool(bool),
+    ConstDiscriminant(EnumDiscriminant),
     ConstPredicate(u32),
     ConstFallback(Type),
     OpExtractField(u32),
@@ -83,6 +84,7 @@ impl SimpleNodeMetadata {
             SimpleNode::ConstI32(n) => SimpleNodeMetadata::ConstI32(n.value()),
             SimpleNode::ConstF32(n) => SimpleNodeMetadata::ConstF32(n.value().to_bits()),
             SimpleNode::ConstBool(n) => SimpleNodeMetadata::ConstBool(n.value()),
+            SimpleNode::ConstDiscriminant(n) => SimpleNodeMetadata::ConstDiscriminant(n.value()),
             SimpleNode::ConstPredicate(n) => SimpleNodeMetadata::ConstPredicate(n.value()),
             SimpleNode::ConstFallback(n) => SimpleNodeMetadata::ConstFallback(n.ty()),
             SimpleNode::OpExtractField(n) => SimpleNodeMetadata::OpExtractField(n.field_index()),

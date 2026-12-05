@@ -2,7 +2,7 @@ use rustc_hash::FxHashSet;
 
 use crate::rvsdg::visit::value_flow::ValueFlowVisitor;
 use crate::rvsdg::{Node, NodeKind, Region, Rvsdg, SimpleNode, ValueOrigin, ValueUser};
-use crate::ty::{TY_BOOL, TY_F32, TY_I32, TY_U32};
+use crate::ty::{EnumDiscriminant, TY_BOOL, TY_F32, TY_I32, TY_U32, TypeKind};
 use crate::{AllocId, ConstantKind, Function, Module};
 
 struct Job {
@@ -41,7 +41,7 @@ impl ConstDependencyInliner {
                     if let ConstantKind::ByteData(alloc_id, offset) = constant_data.kind() {
                         let ty = constant_data.ty();
 
-                        if ty == TY_I32 || ty == TY_U32 || ty == TY_F32 || ty == TY_BOOL {
+                        if ty.is_scalar() || ty.is_discriminant() {
                             self.visited.clear();
                             self.queue.clear();
 
@@ -92,6 +92,11 @@ impl ConstDependencyInliner {
                 let val = allocation.bytes[offset] != 0;
 
                 rvsdg.add_const_bool(region, val)
+            } else if let TypeKind::Discriminant(int) = *module.ty.kind(ty) {
+                let bytes = &allocation.bytes[offset..offset + int.size.bytes()];
+                let val = EnumDiscriminant::from_bytes(int, bytes);
+
+                rvsdg.add_const_discriminant(region, val)
             } else {
                 unreachable!("unsupported scalar type: {:?}", ty);
             };
@@ -185,7 +190,10 @@ pub fn transform_entry_points(module: &Module, rvsdg: &mut Rvsdg) {
 mod tests {
     use super::*;
     use crate::rvsdg::{Connectivity, StateOrigin, ValueInput, ValueOutput};
-    use crate::ty::{TY_DUMMY, TY_PREDICATE, TypeKind};
+    use crate::ty::{
+        Int, IntSize, TY_DISCRIMINANT_I8, TY_DISCRIMINANT_I16, TY_DISCRIMINANT_I32,
+        TY_DISCRIMINANT_U8, TY_DISCRIMINANT_U16, TY_DISCRIMINANT_U32, TY_DUMMY, TY_PREDICATE,
+    };
     use crate::{Allocation, Constant, FnSig, Symbol};
 
     #[test]
@@ -514,5 +522,111 @@ mod tests {
         assert_eq!(rvsdg[producer].expect_const_i32().value(), 42);
 
         assert!(!rvsdg.is_live_node(load_node));
+    }
+
+    #[test]
+    fn discriminant_loads_preserve_native_width_and_logical_type() {
+        for (size, signed, ty, bytes, value) in [
+            (IntSize::I8, true, TY_DISCRIMINANT_I8, vec![0x80], 0x80),
+            (IntSize::I8, false, TY_DISCRIMINANT_U8, vec![0xff], 0xff),
+            (
+                IntSize::I16,
+                true,
+                TY_DISCRIMINANT_I16,
+                vec![0x00, 0x80],
+                0x8000,
+            ),
+            (
+                IntSize::I16,
+                false,
+                TY_DISCRIMINANT_U16,
+                vec![0xff, 0xff],
+                0xffff,
+            ),
+            (
+                IntSize::I32,
+                true,
+                TY_DISCRIMINANT_I32,
+                vec![0x00, 0x00, 0x00, 0x80],
+                0x80000000,
+            ),
+            (
+                IntSize::I32,
+                false,
+                TY_DISCRIMINANT_U32,
+                vec![0xff; 4],
+                0xffffffff,
+            ),
+        ] {
+            let mut module = Module::new(Symbol::from_ref("m"));
+
+            let int = Int { size, signed };
+            let ptr_ty = module.ty.register(TypeKind::Ptr(ty));
+            let constant = Constant {
+                name: Symbol::from_ref("c"),
+                module: module.name,
+            };
+            let function = Function {
+                name: Symbol::from_ref("f"),
+                module: module.name,
+            };
+
+            let mut allocation = vec![0xcc];
+            allocation.extend(bytes);
+            let alloc_id = module
+                .allocations
+                .register(Allocation { bytes: allocation });
+
+            module
+                .constants
+                .register_byte_data(constant, ty, alloc_id, 1);
+            module.fn_sigs.register(
+                function,
+                FnSig {
+                    name: function.name,
+                    ty: TY_DUMMY,
+                    args: vec![],
+                    ret_ty: Some(ty),
+                },
+            );
+
+            let mut rvsdg = Rvsdg::new(module.ty.clone());
+
+            let constant_node = rvsdg.register_constant(&module, constant);
+            let (_, region) = rvsdg.register_function(&module, function, [constant_node]);
+
+            let load = rvsdg.add_op_load(
+                region,
+                ValueInput::argument(ptr_ty, 0),
+                StateOrigin::Argument,
+            );
+            let user = rvsdg.add_value_proxy(region, ValueInput::output(ty, load, 0));
+            rvsdg.reconnect_region_result(
+                region,
+                0,
+                ValueOrigin::Output {
+                    producer: user,
+                    output: 0,
+                },
+            );
+
+            ConstDependencyInliner::new().inline_in_fn(&module, &mut rvsdg, function);
+
+            let input = rvsdg[user].value_inputs()[0];
+            let ValueOrigin::Output {
+                producer,
+                output: 0,
+            } = input.origin
+            else {
+                panic!("expected a discriminant literal");
+            };
+            assert_eq!(input.ty, ty);
+            assert_eq!(rvsdg[producer].value_outputs()[0].ty, ty);
+            assert_eq!(
+                rvsdg[producer].expect_const_discriminant().value(),
+                EnumDiscriminant { value, ty: int },
+            );
+            assert!(!rvsdg.is_live_node(load));
+        }
     }
 }
