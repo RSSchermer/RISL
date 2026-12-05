@@ -343,13 +343,13 @@ impl Enum {
 
         match self.tag_ty {
             EnumTagTy::Int(int) => match int.size {
-                IntSize::I8 => enum_data[0] as u128,
+                IntSize::I8 => tag_data[0] as u128,
                 IntSize::I16 => u16::from_le_bytes(tag_data[..2].try_into().unwrap()) as u128,
                 IntSize::I32 => u32::from_le_bytes(tag_data[..4].try_into().unwrap()) as u128,
                 IntSize::I64 => u64::from_le_bytes(tag_data[..8].try_into().unwrap()) as u128,
                 IntSize::I128 => u128::from_le_bytes(tag_data[..16].try_into().unwrap()),
             },
-            EnumTagTy::Pointer => u64::from_le_bytes(enum_data[..8].try_into().unwrap()) as u128,
+            EnumTagTy::Pointer => u64::from_le_bytes(tag_data[..8].try_into().unwrap()) as u128,
         }
     }
 }
