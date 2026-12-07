@@ -2,6 +2,7 @@ mod abi;
 mod enum_copy_optional_cursor_loop;
 mod enum_copy_optional_slice_loop;
 mod enum_copy_reference_loop;
+mod enum_scalar_constants;
 mod enum_scalar_multi;
 mod enum_scalar_single;
 mod enum_single_inhabited_variant;
