@@ -18,6 +18,7 @@ mod log2;
 mod max;
 mod min;
 mod mul_add;
+mod partial_cmp;
 mod powf;
 mod round_ties_even;
 mod saturate;
