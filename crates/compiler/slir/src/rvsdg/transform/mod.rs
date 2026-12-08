@@ -78,6 +78,8 @@ pub fn transform(module: &mut Module, rvsdg: &mut Rvsdg) {
     optimize_entry_points(module, rvsdg);
 
     fallback_value_replacement::transform_entry_points(module, rvsdg);
+
+    rvsdg.dump_to_file("final_transformed_after.dump");
 }
 
 fn optimize_entry_points(module: &mut Module, rvsdg: &mut Rvsdg) {

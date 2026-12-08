@@ -1,16 +1,23 @@
 mod abstract_bool;
+mod abstract_discriminant;
 mod abstract_f32;
 mod abstract_i32;
 mod abstract_predicate;
 mod abstract_u32;
 
 pub use self::abstract_bool::AbstractBool;
+pub use self::abstract_discriminant::AbstractDiscriminant;
 pub use self::abstract_f32::AbstractF32;
 pub use self::abstract_i32::AbstractI32;
 pub use self::abstract_predicate::AbstractPredicate;
 pub use self::abstract_u32::AbstractU32;
+use crate::BinaryOperator::{Eq, NotEq};
 use crate::rvsdg::analyse::scalar_constant::ScalarConstant;
-use crate::ty::{TY_BOOL, TY_F32, TY_I32, TY_PREDICATE, TY_U32, Type};
+use crate::ty::{
+    Int, IntSize, TY_BOOL, TY_DISCRIMINANT_I8, TY_DISCRIMINANT_I16, TY_DISCRIMINANT_I32,
+    TY_DISCRIMINANT_U8, TY_DISCRIMINANT_U16, TY_DISCRIMINANT_U32, TY_F32, TY_I32, TY_PREDICATE,
+    TY_U32, Type,
+};
 use crate::{BinaryOperator, UnaryOperator};
 
 /// The maximum number of disjoint intervals retained by an integer-type abstract value.
@@ -23,22 +30,23 @@ pub const MAX_INTEGER_INTERVALS: usize = 4;
 /// (although we sometimes can).
 ///
 /// We only reason about value constraints on a limit set of supported scalar types: `bool`, `f32`,
-/// `i32`, `u32`, and `predicate`. All other types use the [`Unsupported`](Self::Unsupported)
-/// variant. This variant always represents an unconstrained value of its type (the "top" value in a
-/// lattice-theory sense).
+/// `i32`, `u32`, discriminants, and `predicate`. All other types use the
+/// [`Unsupported`](Self::Unsupported) variant. This variant always represents an unconstrained
+/// value of its type (the "top" value in a lattice-theory sense).
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum AbstractValue {
     Bool(AbstractBool),
     F32(AbstractF32),
     I32(AbstractI32),
     U32(AbstractU32),
+    Discriminant(AbstractDiscriminant),
     Predicate(AbstractPredicate),
     Unsupported(Type),
 }
 
 impl AbstractValue {
     pub(super) fn supports_type(ty: Type) -> bool {
-        matches!(ty, TY_BOOL | TY_F32 | TY_I32 | TY_U32 | TY_PREDICATE)
+        matches!(ty, TY_BOOL | TY_F32 | TY_I32 | TY_U32 | TY_PREDICATE) || ty.is_discriminant()
     }
 
     /// Returns an unconstrained value of the given type.
@@ -56,6 +64,9 @@ impl AbstractValue {
             TY_I32 => Self::I32(AbstractI32::top()),
             TY_U32 => Self::U32(AbstractU32::top()),
             TY_PREDICATE => Self::Predicate(AbstractPredicate::Top),
+            ty if ty.is_discriminant() => {
+                Self::Discriminant(AbstractDiscriminant::top(discriminant_encoding(ty)))
+            }
             _ => Self::Unsupported(ty),
         }
     }
@@ -81,6 +92,9 @@ impl AbstractValue {
             TY_I32 => Self::I32(AbstractI32::bottom()),
             TY_U32 => Self::U32(AbstractU32::bottom()),
             TY_PREDICATE => Self::Predicate(AbstractPredicate::Set(Vec::new())),
+            ty if ty.is_discriminant() => {
+                Self::Discriminant(AbstractDiscriminant::bottom(discriminant_encoding(ty)))
+            }
             _ => panic!("unsupported type cannot be 'bottom'"),
         }
     }
@@ -97,7 +111,9 @@ impl AbstractValue {
             }
             ScalarConstant::I32(value) => Self::I32(AbstractI32::from_constant(value)),
             ScalarConstant::U32(value) => Self::U32(AbstractU32::from_constant(value)),
-            ScalarConstant::Discriminant(value) => Self::Unsupported(value.ty()),
+            ScalarConstant::Discriminant(value) => {
+                Self::Discriminant(AbstractDiscriminant::from_constant(value))
+            }
             ScalarConstant::Predicate(value) => {
                 Self::Predicate(AbstractPredicate::from_constant(value))
             }
@@ -111,6 +127,7 @@ impl AbstractValue {
             Self::F32(_) => TY_F32,
             Self::I32(_) => TY_I32,
             Self::U32(_) => TY_U32,
+            Self::Discriminant(value) => value.ty(),
             Self::Predicate(_) => TY_PREDICATE,
             Self::Unsupported(ty) => *ty,
         }
@@ -168,18 +185,31 @@ impl AbstractValue {
         value
     }
 
+    /// Returns this value as an [`AbstractDiscriminant`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if this is not a [`Discriminant`](Self::Discriminant) value.
+    pub fn expect_discriminant(&self) -> &AbstractDiscriminant {
+        let Self::Discriminant(value) = self else {
+            panic!("expected discriminant abstract value");
+        };
+
+        value
+    }
+
     /// Returns the abstract boolean value of this value.
     ///
     /// # Panics
     ///
-    /// Panics if this is a predicate or unsupported value.
+    /// Panics if this is a discriminant, predicate, or unsupported value.
     pub fn to_abstract_bool(&self) -> AbstractBool {
         match self {
             Self::Bool(value) => value.clone(),
             Self::F32(value) => value.to_abstract_bool(),
             Self::I32(value) => value.to_abstract_bool(),
             Self::U32(value) => value.to_abstract_bool(),
-            Self::Predicate(_) | Self::Unsupported(_) => {
+            Self::Discriminant(_) | Self::Predicate(_) | Self::Unsupported(_) => {
                 panic!("abstract value cannot be converted to bool")
             }
         }
@@ -189,14 +219,14 @@ impl AbstractValue {
     ///
     /// # Panics
     ///
-    /// Panics if this is a predicate or unsupported value other than a discriminant.
+    /// Panics if this is a predicate or unsupported value.
     pub fn to_abstract_i32(&self) -> AbstractI32 {
         match self {
             Self::Bool(value) => value.to_abstract_i32(),
             Self::F32(value) => value.to_abstract_i32(),
             Self::I32(value) => value.clone(),
             Self::U32(value) => value.to_abstract_i32(),
-            Self::Unsupported(ty) if ty.is_discriminant() => AbstractI32::top(),
+            Self::Discriminant(value) => value.to_abstract_i32(),
             Self::Predicate(_) | Self::Unsupported(_) => {
                 panic!("abstract value cannot be converted to i32")
             }
@@ -207,14 +237,14 @@ impl AbstractValue {
     ///
     /// # Panics
     ///
-    /// Panics if this is a predicate or unsupported value other than a discriminant.
+    /// Panics if this is a predicate or unsupported value.
     pub fn to_abstract_u32(&self) -> AbstractU32 {
         match self {
             Self::Bool(value) => value.to_abstract_u32(),
             Self::F32(value) => value.to_abstract_u32(),
             Self::I32(value) => value.to_abstract_u32(),
             Self::U32(value) => value.clone(),
-            Self::Unsupported(ty) if ty.is_discriminant() => AbstractU32::top(),
+            Self::Discriminant(value) => value.to_abstract_u32(),
             Self::Predicate(_) | Self::Unsupported(_) => {
                 panic!("abstract value cannot be converted to u32")
             }
@@ -225,14 +255,14 @@ impl AbstractValue {
     ///
     /// # Panics
     ///
-    /// Panics if this is a predicate or unsupported value.
+    /// Panics if this is a discriminant, predicate, or unsupported value.
     pub fn to_abstract_f32(&self) -> AbstractF32 {
         match self {
             Self::Bool(value) => value.to_abstract_f32(),
             Self::F32(value) => value.to_abstract_f32(),
             Self::I32(value) => value.to_abstract_f32(),
             Self::U32(value) => value.to_abstract_f32(),
-            Self::Predicate(_) | Self::Unsupported(_) => {
+            Self::Discriminant(_) | Self::Predicate(_) | Self::Unsupported(_) => {
                 panic!("abstract value cannot be converted to f32")
             }
         }
@@ -284,11 +314,6 @@ impl AbstractValue {
         use BinaryOperator::*;
 
         match (self, operator, other) {
-            (Self::Unsupported(left), Eq | NotEq, Self::Unsupported(right))
-                if left == right && left.is_discriminant() =>
-            {
-                Self::Bool(AbstractBool::Top)
-            }
             (Self::Bool(left), And, Self::Bool(right)) => left.abstract_and(right).into(),
             (Self::Bool(left), Or, Self::Bool(right)) => left.abstract_or(right).into(),
             (Self::Bool(left), Eq, Self::Bool(right)) => left.abstract_eq(right).into(),
@@ -340,6 +365,13 @@ impl AbstractValue {
             (Self::U32(left), Lt, Self::U32(right)) => left.abstract_lt(right).into(),
             (Self::U32(left), LtEq, Self::U32(right)) => left.abstract_lt_eq(right).into(),
 
+            (Self::Discriminant(left), Eq, Self::Discriminant(right)) => {
+                left.abstract_eq(right).into()
+            }
+            (Self::Discriminant(left), NotEq, Self::Discriminant(right)) => {
+                left.abstract_not_eq(right).into()
+            }
+
             _ => panic!("operator {operator} not supported by value kinds"),
         }
     }
@@ -359,11 +391,6 @@ impl AbstractValue {
         use BinaryOperator::*;
 
         match (self, operator, other, res) {
-            (Self::Unsupported(left), Eq | NotEq, Self::Unsupported(right), Self::Bool(_))
-                if left == right && left.is_discriminant() =>
-            {
-                (self.clone(), other.clone())
-            }
             (Self::Bool(left), And, Self::Bool(right), Self::Bool(res)) => {
                 into_abstract_value_pair(left.abstract_and_inv(right, res))
             }
@@ -509,6 +536,13 @@ impl AbstractValue {
                 into_abstract_value_pair(left.abstract_lt_eq_inv(right, res))
             }
 
+            (Self::Discriminant(left), Eq, Self::Discriminant(right), Self::Bool(res)) => {
+                into_abstract_value_pair(left.abstract_eq_inv(right, res))
+            }
+            (Self::Discriminant(left), NotEq, Self::Discriminant(right), Self::Bool(res)) => {
+                into_abstract_value_pair(left.abstract_not_eq_inv(right, res))
+            }
+
             _ => panic!("operator {operator} not supported by operand and result kinds"),
         }
     }
@@ -526,6 +560,7 @@ impl AbstractValue {
             Self::F32(value) => value.is_top(),
             Self::I32(value) => value.is_top(),
             Self::U32(value) => value.is_top(),
+            Self::Discriminant(value) => value.is_top(),
             Self::Predicate(value) => value.is_top(),
             Self::Unsupported(_) => true,
         }
@@ -549,6 +584,7 @@ impl AbstractValue {
             Self::F32(value) => value.is_bottom(),
             Self::I32(value) => value.is_bottom(),
             Self::U32(value) => value.is_bottom(),
+            Self::Discriminant(value) => value.is_bottom(),
             Self::Predicate(value) => value.is_bottom(),
             Self::Unsupported(_) => false,
         }
@@ -568,7 +604,9 @@ impl AbstractValue {
             (Self::F32(value), ScalarConstant::F32(bits)) => value.contains(f32::from_bits(bits)),
             (Self::I32(value), ScalarConstant::I32(constant)) => value.contains(constant),
             (Self::U32(value), ScalarConstant::U32(constant)) => value.contains(constant),
-            (Self::Unsupported(ty), ScalarConstant::Discriminant(constant)) => *ty == constant.ty(),
+            (Self::Discriminant(value), ScalarConstant::Discriminant(constant)) => {
+                value.contains(constant)
+            }
             (Self::Predicate(value), ScalarConstant::Predicate(constant)) => {
                 value.contains(constant)
             }
@@ -593,6 +631,9 @@ impl AbstractValue {
             (Self::F32(left), Self::F32(right)) => Self::F32(left.join(right)),
             (Self::I32(left), Self::I32(right)) => Self::I32(left.join(right)),
             (Self::U32(left), Self::U32(right)) => Self::U32(left.join(right)),
+            (Self::Discriminant(left), Self::Discriminant(right)) => {
+                Self::Discriminant(left.join(right))
+            }
             (Self::Predicate(left), Self::Predicate(right)) => Self::Predicate(left.join(right)),
             (Self::Unsupported(ty), Self::Unsupported(_)) => Self::Unsupported(*ty),
             _ => unreachable!("equal types have matching abstract value variants"),
@@ -620,6 +661,9 @@ impl AbstractValue {
             (Self::F32(left), Self::F32(right)) => Self::F32(left.refine(right)),
             (Self::I32(left), Self::I32(right)) => Self::I32(left.refine(right)),
             (Self::U32(left), Self::U32(right)) => Self::U32(left.refine(right)),
+            (Self::Discriminant(left), Self::Discriminant(right)) => {
+                Self::Discriminant(left.refine(right))
+            }
             (Self::Predicate(left), Self::Predicate(right)) => Self::Predicate(left.refine(right)),
             (Self::Unsupported(ty), Self::Unsupported(_)) => Self::Unsupported(*ty),
             _ => unreachable!("equal types have matching abstract value variants"),
@@ -642,6 +686,7 @@ impl AbstractValue {
             (Self::F32(left), Self::F32(right)) => left.is_disjoint(right),
             (Self::I32(left), Self::I32(right)) => left.is_disjoint(right),
             (Self::U32(left), Self::U32(right)) => left.is_disjoint(right),
+            (Self::Discriminant(left), Self::Discriminant(right)) => left.is_disjoint(right),
             (Self::Predicate(left), Self::Predicate(right)) => left.is_disjoint(right),
             (Self::Unsupported(_), Self::Unsupported(_)) => false,
             _ => unreachable!("equal types have matching abstract value variants"),
@@ -662,6 +707,7 @@ impl AbstractValue {
             (Self::F32(left), Self::F32(right)) => left.is_subset(right),
             (Self::I32(left), Self::I32(right)) => left.is_subset(right),
             (Self::U32(left), Self::U32(right)) => left.is_subset(right),
+            (Self::Discriminant(left), Self::Discriminant(right)) => left.is_subset(right),
             (Self::Predicate(left), Self::Predicate(right)) => left.is_subset(right),
             (Self::Unsupported(_), Self::Unsupported(_)) => true,
             _ => unreachable!("equal types have matching abstract value variants"),
@@ -678,9 +724,34 @@ impl AbstractValue {
             Self::F32(AbstractF32::Const(value)) => Some(ScalarConstant::F32(value.to_bits())),
             Self::I32(value) => value.to_singleton().map(ScalarConstant::I32),
             Self::U32(value) => value.to_singleton().map(ScalarConstant::U32),
+            Self::Discriminant(value) => value.to_singleton().map(ScalarConstant::Discriminant),
             Self::Predicate(value) => value.to_singleton().map(ScalarConstant::Predicate),
             _ => None,
         }
+    }
+}
+
+fn discriminant_encoding(ty: Type) -> Int {
+    match ty {
+        TY_DISCRIMINANT_I8 => Int {
+            size: IntSize::I8,
+            signed: true,
+        },
+        TY_DISCRIMINANT_I16 => Int {
+            size: IntSize::I16,
+            signed: true,
+        },
+        TY_DISCRIMINANT_I32 => Int::I32,
+        TY_DISCRIMINANT_U8 => Int {
+            size: IntSize::I8,
+            signed: false,
+        },
+        TY_DISCRIMINANT_U16 => Int {
+            size: IntSize::I16,
+            signed: false,
+        },
+        TY_DISCRIMINANT_U32 => Int::U32,
+        _ => panic!("expected discriminant type"),
     }
 }
 
@@ -706,11 +777,13 @@ impl_from_abstract_value!(AbstractBool, Bool);
 impl_from_abstract_value!(AbstractF32, F32);
 impl_from_abstract_value!(AbstractI32, I32);
 impl_from_abstract_value!(AbstractU32, U32);
+impl_from_abstract_value!(AbstractDiscriminant, Discriminant);
 impl_from_abstract_value!(AbstractPredicate, Predicate);
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ty::EnumDiscriminant;
 
     #[test]
     fn scalar_constant_round_trip() {
@@ -726,5 +799,116 @@ mod tests {
         for (constant, value) in constants.into_iter().zip(values) {
             assert_eq!(value.to_scalar_constant(), Some(constant));
         }
+    }
+
+    #[test]
+    fn discriminant_dispatch() {
+        let types = [
+            TY_DISCRIMINANT_I8,
+            TY_DISCRIMINANT_I16,
+            TY_DISCRIMINANT_I32,
+            TY_DISCRIMINANT_U8,
+            TY_DISCRIMINANT_U16,
+            TY_DISCRIMINANT_U32,
+        ];
+
+        for ty in types {
+            let encoding = discriminant_encoding(ty);
+            let constant = ScalarConstant::Discriminant(EnumDiscriminant {
+                value: encoding.size.mask(),
+                ty: encoding,
+            });
+            let other_constant = ScalarConstant::Discriminant(EnumDiscriminant {
+                value: 1,
+                ty: encoding,
+            });
+            let value = AbstractValue::from_scalar_constant(constant);
+            let other = AbstractValue::from_scalar_constant(other_constant);
+            let top = AbstractValue::top(ty);
+            let bottom = AbstractValue::bottom(ty);
+
+            assert!(AbstractValue::supports_type(ty));
+            assert_eq!(value.ty(), ty);
+            assert_eq!(top.ty(), ty);
+            assert_eq!(bottom.ty(), ty);
+            assert!(top.is_top());
+            assert!(!top.is_bottom());
+            assert!(bottom.is_bottom());
+            assert!(!bottom.is_top());
+            assert_eq!(value.expect_discriminant().encoding(), encoding);
+            let converted: AbstractValue = value.expect_discriminant().clone().into();
+            assert_eq!(converted, value);
+            assert_eq!(value.to_scalar_constant(), Some(constant));
+            assert_eq!(top.to_scalar_constant(), None);
+            assert_eq!(bottom.to_scalar_constant(), None);
+            assert!(value.contains(constant));
+            assert!(top.contains(constant));
+            assert!(!bottom.contains(constant));
+            assert!(!value.contains(ScalarConstant::U32(encoding.size.mask() as u32)));
+            assert!(!value.contains(other_constant));
+            assert!(value.is_subset(&top));
+            assert!(value.is_disjoint(&other));
+            assert_eq!(value.join(&bottom), value);
+            assert_eq!(value.refine(&top), value);
+            assert_eq!(value.refine(&other), bottom);
+            assert_eq!(value.join(&other).refine(&value), value);
+            assert_eq!(value.join(&other).to_scalar_constant(), None);
+            assert_eq!(
+                value.to_abstract_i32(),
+                value.expect_discriminant().to_abstract_i32()
+            );
+            assert_eq!(
+                value.to_abstract_u32(),
+                value.expect_discriminant().to_abstract_u32()
+            );
+            assert_eq!(
+                value.abstract_binary_op(BinaryOperator::Eq, &value),
+                AbstractBool::Const(true).into()
+            );
+            assert_eq!(
+                value.abstract_binary_op(BinaryOperator::NotEq, &other),
+                AbstractBool::Const(true).into()
+            );
+            assert_eq!(
+                top.abstract_binary_op(BinaryOperator::Eq, &value),
+                AbstractBool::Top.into()
+            );
+            assert_eq!(
+                bottom.abstract_binary_op(BinaryOperator::Eq, &value),
+                AbstractBool::Bottom.into()
+            );
+            assert_eq!(
+                top.abstract_binary_op_inv(
+                    BinaryOperator::Eq,
+                    &value,
+                    &AbstractBool::Const(true).into()
+                ),
+                (value.clone(), value.clone())
+            );
+            assert_eq!(
+                value.abstract_binary_op_inv(
+                    BinaryOperator::NotEq,
+                    &value,
+                    &AbstractBool::Const(true).into()
+                ),
+                (bottom.clone(), bottom.clone())
+            );
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "not supported by value kinds")]
+    fn discriminants_reject_arithmetic() {
+        let value = AbstractValue::top(TY_DISCRIMINANT_I8);
+
+        value.abstract_binary_op(BinaryOperator::Add, &value);
+    }
+
+    #[test]
+    #[should_panic(expected = "not supported by value kinds")]
+    fn discriminants_reject_ordered_comparisons() {
+        let value = AbstractValue::top(TY_DISCRIMINANT_U8);
+
+        value.abstract_binary_op(BinaryOperator::Lt, &value);
     }
 }

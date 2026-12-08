@@ -56,10 +56,6 @@ impl<'a> Engine<'a> {
     ) -> AbstractValue {
         let ty = key.ty(self.rvsdg);
 
-        if ty.is_discriminant() {
-            return AbstractValue::top(ty);
-        }
-
         debug_assert!(AbstractValue::supports_type(ty));
 
         // If the value does not occur within a region that is part of the currently assumed
@@ -336,10 +332,14 @@ impl<'a> Engine<'a> {
                         selector.cases(),
                         selector.encoding(),
                     ),
-                    AbstractValue::Unsupported(ty) if ty.is_discriminant() => {
-                        AbstractPredicate::Top
+                    AbstractValue::Discriminant(value) => {
+                        AbstractPredicate::abstract_from_case_discriminant(
+                            value,
+                            selector.cases(),
+                            selector.encoding(),
+                        )
                     }
-                    _ => unreachable!("case selector input is an integer"),
+                    _ => unreachable!("case selector input is an integer or discriminant"),
                 };
 
                 predicate.into()

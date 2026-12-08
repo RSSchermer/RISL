@@ -1,4 +1,4 @@
-use super::{AbstractBool, AbstractI32, AbstractU32};
+use super::{AbstractBool, AbstractDiscriminant, AbstractI32, AbstractU32};
 use crate::BranchCase;
 use crate::ty::Int;
 
@@ -106,6 +106,21 @@ impl AbstractPredicate {
         }
 
         Self::from_values(branches)
+    }
+
+    /// Returns the possible branch indices for a discriminant, preserving its case encoding.
+    pub fn abstract_from_case_discriminant(
+        value: &AbstractDiscriminant,
+        cases: &[BranchCase],
+        encoding: Int,
+    ) -> Self {
+        assert_eq!(value.encoding(), encoding);
+
+        if encoding.signed {
+            Self::abstract_from_case_i32(&value.to_abstract_i32(), cases, encoding)
+        } else {
+            Self::abstract_from_case_u32(&value.to_abstract_u32(), cases, encoding)
+        }
     }
 
     /// Returns a new impossible "bottom" value.
@@ -329,12 +344,34 @@ impl AbstractPredicate {
 
         value.refine(&result)
     }
+
+    /// Refines a discriminant using the selected cases, including default-case exclusions.
+    pub fn abstract_to_discriminant(
+        &self,
+        value: &AbstractDiscriminant,
+        cases: &[BranchCase],
+        encoding: Int,
+    ) -> AbstractDiscriminant {
+        assert_eq!(value.encoding(), encoding);
+
+        if encoding.signed {
+            AbstractDiscriminant::from_abstract_i32(
+                encoding,
+                self.abstract_to_i32(&value.to_abstract_i32(), cases, encoding),
+            )
+        } else {
+            AbstractDiscriminant::from_abstract_u32(
+                encoding,
+                self.abstract_to_u32(&value.to_abstract_u32(), cases, encoding),
+            )
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ty::IntSize;
+    use crate::ty::{EnumDiscriminant, IntSize};
 
     #[test]
     fn abstract_from_bool() {
@@ -451,6 +488,68 @@ mod tests {
                 Int::U32,
             ),
             AbstractPredicate::from_values(0..=4)
+        );
+    }
+
+    #[test]
+    fn abstract_from_case_discriminant() {
+        let encoding = Int {
+            size: IntSize::I8,
+            signed: true,
+        };
+        let value = AbstractDiscriminant::from_abstract_i32(
+            encoding,
+            AbstractI32::from_intervals([-8..=4]),
+        );
+        let cases = [
+            BranchCase::from(-7i8),
+            BranchCase::from(3i8),
+            BranchCase::from(-7i8),
+            BranchCase::from(256u32),
+        ];
+
+        assert_eq!(
+            AbstractPredicate::abstract_from_case_discriminant(&value, &cases, encoding),
+            AbstractPredicate::from_values([0, 1, 4])
+        );
+
+        let encoding = Int {
+            size: IntSize::I16,
+            signed: false,
+        };
+        let value = AbstractDiscriminant::from_abstract_u32(
+            encoding,
+            AbstractU32::from_intervals([65534..=65535]),
+        );
+        let cases = [
+            BranchCase::from(65535u16),
+            BranchCase::from(65535u16),
+            BranchCase::from(65536u32),
+        ];
+
+        assert_eq!(
+            AbstractPredicate::abstract_from_case_discriminant(&value, &cases, encoding),
+            AbstractPredicate::from_values([0, 3])
+        );
+        assert_eq!(
+            AbstractPredicate::abstract_from_case_discriminant(&value, &[], encoding),
+            AbstractPredicate::from_constant(0)
+        );
+        assert_eq!(
+            AbstractPredicate::abstract_from_case_discriminant(
+                &value,
+                &[BranchCase::from(65534u16), BranchCase::from(65535u16)],
+                encoding
+            ),
+            AbstractPredicate::from_values([0, 1])
+        );
+        assert!(
+            AbstractPredicate::abstract_from_case_discriminant(
+                &AbstractDiscriminant::bottom(encoding),
+                &cases,
+                encoding
+            )
+            .is_bottom()
         );
     }
 
@@ -667,6 +766,85 @@ mod tests {
                 Int::U32
             ),
             AbstractU32::bottom()
+        );
+    }
+
+    #[test]
+    fn abstract_to_discriminant() {
+        let encoding = Int {
+            size: IntSize::I8,
+            signed: true,
+        };
+        let value = AbstractDiscriminant::from_abstract_i32(
+            encoding,
+            AbstractI32::from_intervals([-8..=4]),
+        );
+        let cases = [
+            BranchCase::from(-7i8),
+            BranchCase::from(3i8),
+            BranchCase::from(-7i8),
+            BranchCase::from(256u32),
+        ];
+
+        assert_eq!(
+            AbstractPredicate::from_constant(0).abstract_to_discriminant(&value, &cases, encoding),
+            AbstractDiscriminant::from_constant(EnumDiscriminant {
+                value: 249,
+                ty: encoding
+            })
+        );
+        assert!(
+            AbstractPredicate::from_constant(2)
+                .abstract_to_discriminant(&value, &cases, encoding)
+                .is_bottom()
+        );
+        assert!(
+            AbstractPredicate::from_constant(3)
+                .abstract_to_discriminant(&value, &cases, encoding)
+                .is_bottom()
+        );
+        assert_eq!(
+            AbstractPredicate::from_constant(4)
+                .abstract_to_discriminant(&value, &cases, encoding)
+                .to_abstract_i32(),
+            AbstractI32::from_intervals([-8..=-8, -6..=2, 4..=4])
+        );
+        assert_eq!(
+            AbstractPredicate::from_values([0, 4])
+                .abstract_to_discriminant(&value, &cases, encoding)
+                .to_abstract_i32(),
+            AbstractI32::from_intervals([-8..=2, 4..=4])
+        );
+        assert_eq!(
+            AbstractPredicate::Top.abstract_to_discriminant(&value, &cases, encoding),
+            value
+        );
+        assert!(
+            AbstractPredicate::bottom()
+                .abstract_to_discriminant(&value, &cases, encoding)
+                .is_bottom()
+        );
+
+        let encoding = Int {
+            size: IntSize::I16,
+            signed: false,
+        };
+        let value = AbstractDiscriminant::from_abstract_u32(
+            encoding,
+            AbstractU32::from_intervals([65534..=65535]),
+        );
+        let cases = [
+            BranchCase::from(65535u16),
+            BranchCase::from(65535u16),
+            BranchCase::from(65536u32),
+        ];
+
+        assert_eq!(
+            AbstractPredicate::from_constant(3).abstract_to_discriminant(&value, &cases, encoding),
+            AbstractDiscriminant::from_constant(EnumDiscriminant {
+                value: 65534,
+                ty: encoding
+            })
         );
     }
 }

@@ -1,12 +1,12 @@
 use indexmap::{IndexMap, IndexSet};
 
-use super::domain::AbstractPredicate;
+use super::domain::{AbstractDiscriminant, AbstractPredicate};
 use super::engine::Engine;
 use super::{AbstractValue, ContextId, QueryCache, branches_matching_selector, contains_region};
 use crate::rvsdg::analyse::ValueKey;
 use crate::rvsdg::analyse::scalar_constant::ScalarConstant;
 use crate::rvsdg::{Node, NodeKind, Region, Rvsdg, SimpleNode, ValueOrigin};
-use crate::ty::{TY_I32, TY_U32};
+use crate::ty::{TY_I32, TY_U32, TypeKind};
 
 pub const MAX_SATURATION_ROUNDS: usize = 8;
 
@@ -389,8 +389,10 @@ fn collect_simple_output_implications(
                     AbstractValue::U32(value) => predicate
                         .abstract_to_u32(value, selector.cases(), selector.encoding())
                         .into(),
-                    AbstractValue::Unsupported(ty) if ty.is_discriminant() => return,
-                    _ => unreachable!("case selector input is an integer"),
+                    AbstractValue::Discriminant(value) => predicate
+                        .abstract_to_discriminant(value, selector.cases(), selector.encoding())
+                        .into(),
+                    _ => unreachable!("case selector input is an integer or discriminant"),
                 };
 
                 implications.push((source, refined));
@@ -425,15 +427,22 @@ fn collect_simple_output_implications(
         }
         (NodeKind::Simple(SimpleNode::OpConvertToU32(_) | SimpleNode::OpConvertToI32(_)), 0) => {
             let input = ValueKey::for_node_input(engine.rvsdg, producer, 0);
+            let input_ty = input.ty(engine.rvsdg);
 
-            if matches!(input.ty(engine.rvsdg), TY_U32 | TY_I32) {
-                let input_ty = input.ty(engine.rvsdg);
+            if matches!(input_ty, TY_U32 | TY_I32) || input_ty.is_discriminant() {
+                let input_kind = engine.rvsdg.ty().kind(input_ty);
 
-                let required = match (&output_constraints, input_ty) {
-                    (AbstractValue::I32(value), TY_I32) => value.clone().into(),
-                    (AbstractValue::I32(value), TY_U32) => value.to_abstract_u32().into(),
-                    (AbstractValue::U32(value), TY_I32) => value.to_abstract_i32().into(),
-                    (AbstractValue::U32(value), TY_U32) => value.clone().into(),
+                let required = match (&output_constraints, input_ty, &*input_kind) {
+                    (AbstractValue::I32(value), TY_I32, _) => value.clone().into(),
+                    (AbstractValue::I32(value), TY_U32, _) => value.to_abstract_u32().into(),
+                    (AbstractValue::U32(value), TY_I32, _) => value.to_abstract_i32().into(),
+                    (AbstractValue::U32(value), TY_U32, _) => value.clone().into(),
+                    (AbstractValue::I32(value), _, TypeKind::Discriminant(encoding)) => {
+                        AbstractDiscriminant::from_abstract_i32(*encoding, value.clone()).into()
+                    }
+                    (AbstractValue::U32(value), _, TypeKind::Discriminant(encoding)) => {
+                        AbstractDiscriminant::from_abstract_u32(*encoding, value.clone()).into()
+                    }
                     _ => AbstractValue::top(input_ty),
                 };
 
