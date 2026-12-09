@@ -35,25 +35,32 @@ fn try_switchify_pred_to_case(rvsdg: &mut Rvsdg, node: Node) {
     use SimpleNode::*;
 
     let region = rvsdg[node].region();
-    let (encoding, cases) = {
+    let (encoding, result_ty, cases) = {
         let Simple(OpBranchSelectorToCase(data)) = rvsdg[node].kind() else {
             return;
         };
-        (data.encoding(), data.cases().to_vec())
+
+        (data.encoding(), data.result_ty(), data.cases().to_vec())
     };
     let predicate_input = rvsdg[node].value_inputs()[0];
 
     let switch_node = rvsdg.add_switch(
         region,
         vec![predicate_input],
-        vec![ValueOutput::new(encoding.backend_ty())],
+        vec![ValueOutput::new(result_ty)],
         None,
     );
 
     for case_value in cases {
         let branch_region = rvsdg.add_switch_branch(switch_node);
 
-        let const_node = match encoding.backend_ty() {
+        let const_node = match result_ty {
+            _ if result_ty.is_discriminant() => rvsdg.add_const_discriminant(
+                branch_region,
+                case_value
+                    .try_cast_discriminant(encoding)
+                    .expect("branch case must fit its discriminant encoding"),
+            ),
             ty::TY_U32 => rvsdg.add_const_u32(
                 branch_region,
                 case_value
@@ -66,7 +73,7 @@ fn try_switchify_pred_to_case(rvsdg: &mut Rvsdg, node: Node) {
                     .decode_i32(encoding.size)
                     .expect("signed branch case must fit an i32"),
             ),
-            _ => panic!("invalid backend ty"),
+            _ => panic!("invalid result ty"),
         };
 
         rvsdg.reconnect_region_result(
@@ -135,7 +142,10 @@ mod tests {
 
     use super::*;
     use crate::rvsdg::{ValueInput, ValueOrigin};
-    use crate::ty::{TY_BOOL, TY_DUMMY, TY_I32, TY_PREDICATE, TY_U32};
+    use crate::ty::{
+        EnumDiscriminant, Int, IntSize, TY_BOOL, TY_DISCRIMINANT_I8, TY_DUMMY, TY_I32,
+        TY_PREDICATE, TY_U32,
+    };
     use crate::{BranchCase, FnSig, Symbol};
 
     #[test]
@@ -169,6 +179,7 @@ mod tests {
             region,
             ValueInput::output(TY_PREDICATE, bool_pred_node, 0),
             ty::Int::U32,
+            TY_U32,
             cases,
         );
 
@@ -218,5 +229,178 @@ mod tests {
             !rvsdg.is_live_node(pred_to_case_node),
             "the pred-to-case node should be removed"
         );
+    }
+
+    #[test]
+    fn preserves_i8_discriminant_literals_and_native_bits() {
+        let mut module = Module::new(Symbol::from_ref(""));
+        let function = Function {
+            name: Symbol::from_ref("test"),
+            module: Symbol::from_ref(""),
+        };
+
+        module.fn_sigs.register(
+            function,
+            FnSig {
+                name: function.name,
+                ty: TY_DUMMY,
+                args: vec![],
+                ret_ty: Some(TY_DISCRIMINANT_I8),
+            },
+        );
+
+        let mut rvsdg = Rvsdg::new(module.ty.clone());
+
+        let (_, region) = rvsdg.register_function(&module, function, iter::empty());
+
+        let predicate = rvsdg.add_const_predicate(region, 0);
+        let predicate_input = ValueInput::output(TY_PREDICATE, predicate, 0);
+        let encoding = Int {
+            size: IntSize::I8,
+            signed: true,
+        };
+        let op_branch_selector_to_case = rvsdg.add_op_branch_selector_to_case(
+            region,
+            predicate_input,
+            encoding,
+            TY_DISCRIMINANT_I8,
+            [BranchCase::from(-1i8), BranchCase::from(7i8)],
+        );
+
+        rvsdg.reconnect_region_result(
+            region,
+            0,
+            ValueOrigin::Output {
+                producer: op_branch_selector_to_case,
+                output: 0,
+            },
+        );
+
+        try_switchify_pred_to_case(&mut rvsdg, op_branch_selector_to_case);
+
+        let ValueOrigin::Output {
+            producer: switch,
+            output: 0,
+        } = rvsdg[region].value_results()[0].origin
+        else {
+            panic!("expected a switch output")
+        };
+        let data = rvsdg[switch].expect_switch();
+
+        assert_eq!(data.value_outputs()[0].ty, TY_DISCRIMINANT_I8);
+        assert_eq!(data.value_inputs(), &[predicate_input]);
+        assert_eq!(data.branches().len(), 2);
+        assert!(!rvsdg.is_live_node(op_branch_selector_to_case));
+
+        let ValueOrigin::Output {
+            producer: negative,
+            output: 0,
+        } = rvsdg[data.branches()[0]].value_results()[0].origin
+        else {
+            panic!("expected a constant output")
+        };
+
+        assert_eq!(
+            rvsdg[negative].expect_const_discriminant().value(),
+            EnumDiscriminant {
+                value: 255,
+                ty: encoding
+            }
+        );
+
+        let ValueOrigin::Output {
+            producer: positive,
+            output: 0,
+        } = rvsdg[data.branches()[1]].value_results()[0].origin
+        else {
+            panic!("expected a constant output")
+        };
+
+        assert_eq!(
+            rvsdg[positive].expect_const_discriminant().value(),
+            EnumDiscriminant {
+                value: 7,
+                ty: encoding
+            }
+        );
+    }
+
+    #[test]
+    fn sign_extends_narrow_cases_for_integer_results() {
+        let mut module = Module::new(Symbol::from_ref(""));
+        let function = Function {
+            name: Symbol::from_ref("test"),
+            module: Symbol::from_ref(""),
+        };
+
+        module.fn_sigs.register(
+            function,
+            FnSig {
+                name: function.name,
+                ty: TY_DUMMY,
+                args: vec![],
+                ret_ty: Some(TY_I32),
+            },
+        );
+
+        let mut rvsdg = Rvsdg::new(module.ty.clone());
+
+        let (_, region) = rvsdg.register_function(&module, function, iter::empty());
+
+        let predicate = rvsdg.add_const_predicate(region, 0);
+        let predicate_input = ValueInput::output(TY_PREDICATE, predicate, 0);
+        let op_branch_selector_to_case = rvsdg.add_op_branch_selector_to_case(
+            region,
+            predicate_input,
+            Int {
+                size: IntSize::I8,
+                signed: true,
+            },
+            TY_I32,
+            [BranchCase::from(-1i8), BranchCase::from(i8::MIN)],
+        );
+
+        rvsdg.reconnect_region_result(
+            region,
+            0,
+            ValueOrigin::Output {
+                producer: op_branch_selector_to_case,
+                output: 0,
+            },
+        );
+
+        try_switchify_pred_to_case(&mut rvsdg, op_branch_selector_to_case);
+
+        let ValueOrigin::Output {
+            producer: switch,
+            output: 0,
+        } = rvsdg[region].value_results()[0].origin
+        else {
+            panic!("expected a switch output")
+        };
+        let data = rvsdg[switch].expect_switch();
+
+        assert_eq!(data.value_outputs()[0].ty, TY_I32);
+        assert_eq!(data.branches().len(), 2);
+
+        let ValueOrigin::Output {
+            producer: negative_one,
+            output: 0,
+        } = rvsdg[data.branches()[0]].value_results()[0].origin
+        else {
+            panic!("expected a constant output")
+        };
+
+        assert_eq!(rvsdg[negative_one].expect_const_i32().value(), -1);
+
+        let ValueOrigin::Output {
+            producer: minimum,
+            output: 0,
+        } = rvsdg[data.branches()[1]].value_results()[0].origin
+        else {
+            panic!("expected a constant output")
+        };
+
+        assert_eq!(rvsdg[minimum].expect_const_i32().value(), -128);
     }
 }

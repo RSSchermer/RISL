@@ -1749,6 +1749,10 @@ impl OpBranchSelectorToCase {
         self.intrinsic.encoding
     }
 
+    pub fn result_ty(&self) -> Type {
+        self.intrinsic.result_ty
+    }
+
     pub fn cases(&self) -> &[BranchCase] {
         &self.intrinsic.cases
     }
@@ -3764,12 +3768,14 @@ impl Rvsdg {
         region: Region,
         input: ValueInput,
         encoding: Int,
+        result_ty: Type,
         cases: impl IntoIterator<Item = BranchCase>,
     ) -> Node {
         self.add_intrinsic_op(
             region,
             intrinsic::OpBranchSelectorToCase {
                 encoding,
+                result_ty,
                 cases: cases.into_iter().collect(),
             },
             [input],

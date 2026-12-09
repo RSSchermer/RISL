@@ -174,33 +174,79 @@ impl Merger {
     }
 
     fn try_merge_pred_to_case_to_pred(&mut self, rvsdg: &mut Rvsdg, pred_to_case: Node) {
+        let data = rvsdg[pred_to_case].expect_op_branch_selector_to_case();
+        let pred_origin = data.value_input().origin;
+        let encoding = data.encoding();
+        let cases = data.cases().to_vec();
+
+        self.try_merge_users(rvsdg, pred_to_case, pred_origin, encoding, &cases);
+
+        if rvsdg[pred_to_case].value_outputs()[0].users.is_empty() {
+            rvsdg.remove_node(pred_to_case);
+        }
+    }
+
+    fn try_merge_users(
+        &mut self,
+        rvsdg: &mut Rvsdg,
+        node: Node,
+        pred_origin: ValueOrigin,
+        encoding: Int,
+        cases: &[BranchCase],
+    ) {
         use NodeKind::*;
         use SimpleNode::*;
 
-        let region = rvsdg[pred_to_case].region();
-        let data = rvsdg[pred_to_case].expect_op_branch_selector_to_case();
-        let pred_origin = data.value_input().origin;
-        let user_count = data.value_output().users.len();
-
-        let mut merged_user_count = 0;
+        let region = rvsdg[node].region();
+        let user_count = rvsdg[node].value_outputs()[0].users.len();
 
         for i in (0..user_count).rev() {
-            let data = rvsdg[pred_to_case].expect_op_branch_selector_to_case();
-            let user = data.value_output().users[i];
+            let user = rvsdg[node].value_outputs()[0].users[i];
 
-            if let ValueUser::Input {
-                consumer: case_to_pred,
-                input: 0,
-            } = user
-                && let Simple(OpCaseToBranchSelector(n)) = rvsdg[case_to_pred].kind()
-                && data.encoding().backend_ty() == n.encoding().backend_ty()
+            let ValueUser::Input { consumer, input: 0 } = user else {
+                continue;
+            };
+
+            let target_encoding = match rvsdg[consumer].kind() {
+                Simple(OpConvertToI32(_)) => Some(Int::I32),
+                Simple(OpConvertToU32(_)) => Some(Int::U32),
+                _ => None,
+            };
+
+            // Allow intermediate conversion nodes between pred-to-case and case-to-pred nodes.
+            if let Some(target_encoding) = target_encoding {
+                // Interpret each case using its source width and signedness before converting: a
+                // signed eight-bit case encoded as 0xFF represents -1, so conversion to u32 must
+                // yield u32::MAX, not 255.
+                let converted_cases: Result<Vec<_>, _> = cases
+                    .iter()
+                    .map(|case| case.try_cast_normalized(encoding))
+                    .collect();
+
+                if let Ok(converted_cases) = converted_cases {
+                    self.try_merge_users(
+                        rvsdg,
+                        consumer,
+                        pred_origin,
+                        target_encoding,
+                        &converted_cases,
+                    );
+
+                    if rvsdg[consumer].value_outputs()[0].users.is_empty() {
+                        rvsdg.remove_node(consumer);
+                    }
+                }
+
+                continue;
+            }
+
+            if let Simple(OpCaseToBranchSelector(n)) = rvsdg[consumer].kind()
+                && encoding.backend_ty() == n.encoding().backend_ty()
             {
-                let case_match = self.case_matcher.match_cases(
-                    data.encoding(),
-                    data.cases(),
-                    n.encoding(),
-                    n.cases(),
-                );
+                let case_to_pred = consumer;
+                let case_match =
+                    self.case_matcher
+                        .match_cases(encoding, cases, n.encoding(), n.cases());
 
                 if matches!(case_match, CasesMatch::NoMatch) {
                     continue;
@@ -247,13 +293,7 @@ impl Merger {
                 );
 
                 rvsdg.remove_node(case_to_pred);
-
-                merged_user_count += 1;
             }
-        }
-
-        if merged_user_count == user_count {
-            rvsdg.remove_node(pred_to_case);
         }
     }
 }
@@ -303,8 +343,10 @@ mod tests {
 
     use super::*;
     use crate::rvsdg::{ValueInput, ValueOutput};
-    use crate::ty::{Int, TY_BOOL, TY_DUMMY, TY_PREDICATE, TY_U32};
-    use crate::{FnSig, Symbol};
+    use crate::ty::{
+        Int, IntSize, TY_BOOL, TY_DISCRIMINANT_I8, TY_DUMMY, TY_I32, TY_PREDICATE, TY_U32,
+    };
+    use crate::{FnArg, FnSig, Symbol};
 
     #[test]
     fn test_case_match() {
@@ -388,6 +430,7 @@ mod tests {
             region,
             ValueInput::output(TY_PREDICATE, bool_pred_node, 0),
             Int::U32,
+            TY_U32,
             [0u32, 1].map(BranchCase::from),
         );
         let case_to_pred_node = rvsdg.add_op_case_to_branch_selector(
@@ -490,6 +533,7 @@ mod tests {
             region,
             ValueInput::output(TY_PREDICATE, bool_pred_node, 0),
             Int::U32,
+            TY_U32,
             [0u32, 1].map(BranchCase::from),
         );
         let case_to_pred_node = rvsdg.add_op_case_to_branch_selector(
@@ -595,6 +639,7 @@ mod tests {
             region,
             ValueInput::output(TY_PREDICATE, inner_selector, 0),
             Int::U32,
+            TY_U32,
             [BranchCase::from(1u32), BranchCase::from(0u32)],
         );
         let case_to_pred = rvsdg.add_op_case_to_branch_selector(
@@ -619,6 +664,7 @@ mod tests {
             branch_0,
             ValueInput::argument(TY_PREDICATE, 0),
             Int::U32,
+            TY_U32,
             [BranchCase::from(111u32), BranchCase::from(222u32)],
         );
 
@@ -636,6 +682,7 @@ mod tests {
             branch_1,
             ValueInput::argument(TY_PREDICATE, 0),
             Int::U32,
+            TY_U32,
             [BranchCase::from(333u32), BranchCase::from(444u32)],
         );
 
@@ -711,6 +758,7 @@ mod tests {
             region,
             ValueInput::output(TY_PREDICATE, selector, 0),
             Int::U32,
+            TY_U32,
             [BranchCase::from(1u32), BranchCase::from(0u32)],
         );
         let case_to_pred = rvsdg.add_op_case_to_branch_selector(
@@ -733,6 +781,7 @@ mod tests {
             loop_region,
             ValueInput::argument(TY_PREDICATE, 0),
             Int::U32,
+            TY_U32,
             [BranchCase::from(111u32), BranchCase::from(222u32)],
         );
         let reentry = rvsdg.add_const_bool(loop_region, false);
@@ -808,6 +857,7 @@ mod tests {
             region,
             ValueInput::output(TY_PREDICATE, selector, 0),
             Int::U32,
+            TY_U32,
             [BranchCase::from(1u32), BranchCase::from(0u32)],
         );
         let case_to_pred = rvsdg.add_op_case_to_branch_selector(
@@ -829,6 +879,7 @@ mod tests {
             loop_region,
             ValueInput::argument(TY_PREDICATE, 0),
             Int::U32,
+            TY_U32,
             [BranchCase::from(111u32), BranchCase::from(222u32)],
         );
         let feedback_selector = rvsdg.add_const_predicate(loop_region, 0);
@@ -921,6 +972,7 @@ mod tests {
             branch_0,
             ValueInput::output(TY_PREDICATE, branch_selector, 0),
             Int::U32,
+            TY_U32,
             [BranchCase::from(1u32), BranchCase::from(0u32)],
         );
         let case_to_pred = rvsdg.add_op_case_to_branch_selector(
@@ -969,6 +1021,153 @@ mod tests {
                 producer: case_to_pred,
                 output: 0,
             },
+        );
+    }
+
+    #[test]
+    fn test_merge_discriminant_conversion_chain_with_shared_users() {
+        let mut module = Module::new(Symbol::from_ref(""));
+        let function = Function {
+            name: Symbol::from_ref(""),
+            module: Symbol::from_ref(""),
+        };
+
+        module.fn_sigs.register(
+            function,
+            FnSig {
+                name: Default::default(),
+                ty: TY_DUMMY,
+                args: vec![FnArg {
+                    ty: TY_PREDICATE,
+                    shader_io_binding: None,
+                }],
+                ret_ty: Some(TY_PREDICATE),
+            },
+        );
+
+        let mut rvsdg = Rvsdg::new(module.ty.clone());
+
+        let (_, region) = rvsdg.register_function(&module, function, []);
+
+        let mapping = rvsdg.add_op_branch_selector_to_case(
+            region,
+            ValueInput::argument(TY_PREDICATE, 0),
+            Int {
+                size: IntSize::I8,
+                signed: true,
+            },
+            TY_DISCRIMINANT_I8,
+            [BranchCase::from(-1i8), BranchCase::from(1i8)],
+        );
+        let to_i32 =
+            rvsdg.add_op_convert_to_i32(region, ValueInput::output(TY_DISCRIMINANT_I8, mapping, 0));
+        let to_u32 = rvsdg.add_op_convert_to_u32(region, ValueInput::output(TY_I32, to_i32, 0));
+        let to_selector = rvsdg.add_op_case_to_branch_selector(
+            region,
+            ValueInput::output(TY_U32, to_u32, 0),
+            Int::U32,
+            [BranchCase::from(u32::MAX), BranchCase::from(1u32)],
+        );
+        let mapping_user =
+            rvsdg.add_value_proxy(region, ValueInput::output(TY_DISCRIMINANT_I8, mapping, 0));
+        let signed_user = rvsdg.add_value_proxy(region, ValueInput::output(TY_I32, to_i32, 0));
+
+        rvsdg.reconnect_region_result(
+            region,
+            0,
+            ValueOrigin::Output {
+                producer: to_selector,
+                output: 0,
+            },
+        );
+
+        PredToCaseToPredMerger::new().merge_in_fn(&mut rvsdg, function);
+
+        assert_eq!(
+            rvsdg[region].value_results()[0].origin,
+            ValueOrigin::Argument(0)
+        );
+        assert_eq!(
+            rvsdg[mapping_user].value_inputs()[0],
+            ValueInput::output(TY_DISCRIMINANT_I8, mapping, 0)
+        );
+        assert_eq!(
+            rvsdg[signed_user].value_inputs()[0],
+            ValueInput::output(TY_I32, to_i32, 0)
+        );
+
+        assert!(!rvsdg.is_live_node(to_u32));
+        assert!(!rvsdg.is_live_node(to_selector));
+
+        // mapping and to_i32 each have an additional user, so they should remain alive
+        assert!(rvsdg.is_live_node(mapping));
+        assert!(rvsdg.is_live_node(to_i32));
+    }
+
+    #[test]
+    fn test_reject_merge_discriminant_conversion_without_sign_extension() {
+        let mut module = Module::new(Symbol::from_ref(""));
+        let function = Function {
+            name: Symbol::from_ref(""),
+            module: Symbol::from_ref(""),
+        };
+
+        module.fn_sigs.register(
+            function,
+            FnSig {
+                name: Default::default(),
+                ty: TY_DUMMY,
+                args: vec![FnArg {
+                    ty: TY_PREDICATE,
+                    shader_io_binding: None,
+                }],
+                ret_ty: Some(TY_PREDICATE),
+            },
+        );
+
+        let mut rvsdg = Rvsdg::new(module.ty.clone());
+
+        let (_, region) = rvsdg.register_function(&module, function, []);
+
+        let mapping = rvsdg.add_op_branch_selector_to_case(
+            region,
+            ValueInput::argument(TY_PREDICATE, 0),
+            Int {
+                size: IntSize::I8,
+                signed: true,
+            },
+            TY_DISCRIMINANT_I8,
+            [BranchCase::from(-1i8), BranchCase::from(1i8)],
+        );
+        let to_u32 =
+            rvsdg.add_op_convert_to_u32(region, ValueInput::output(TY_DISCRIMINANT_I8, mapping, 0));
+        let to_selector = rvsdg.add_op_case_to_branch_selector(
+            region,
+            ValueInput::output(TY_U32, to_u32, 0),
+            Int::U32,
+            [BranchCase::from(255u32), BranchCase::from(1u32)],
+        );
+
+        rvsdg.reconnect_region_result(
+            region,
+            0,
+            ValueOrigin::Output {
+                producer: to_selector,
+                output: 0,
+            },
+        );
+
+        PredToCaseToPredMerger::new().merge_in_fn(&mut rvsdg, function);
+
+        assert!(rvsdg.is_live_node(to_selector));
+        assert!(rvsdg.is_live_node(to_u32));
+        assert!(rvsdg.is_live_node(mapping));
+        assert_eq!(
+            rvsdg[region].value_results()[0].origin,
+            ValueOrigin::Output {
+                producer: to_selector,
+                output: 0
+            }
         );
     }
 }

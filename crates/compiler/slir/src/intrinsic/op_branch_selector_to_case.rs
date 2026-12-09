@@ -2,9 +2,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::BranchCase;
 use crate::intrinsic::{Intrinsic, expect_one_arg};
-use crate::ty::{Int, TY_PREDICATE, Type, TypeRegistry};
+use crate::ty::{Int, TY_PREDICATE, Type, TypeKind, TypeRegistry};
 
-/// Converts a branch selector predicate into an integer value selected from a list of cases.
+/// Converts a branch selector predicate into an integer or discriminant value selected from cases.
 ///
 /// The case selected is the case at the branch-index position in the [cases] list.
 ///
@@ -34,6 +34,7 @@ use crate::ty::{Int, TY_PREDICATE, Type, TypeRegistry};
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
 pub struct OpBranchSelectorToCase {
     pub encoding: Int,
+    pub result_ty: Type,
     pub cases: Vec<BranchCase>,
 }
 
@@ -52,7 +53,17 @@ impl Intrinsic for OpBranchSelectorToCase {
             ));
         }
 
-        Ok(Some(self.encoding.backend_ty()))
+        if self.result_ty != self.encoding.backend_ty()
+            && !matches!(*ty_registry.kind(self.result_ty), TypeKind::Discriminant(int) if int == self.encoding)
+        {
+            return Err(format!(
+                "branch-selector-to-case operation expects its result type to match its encoding, \
+                found `{}`",
+                self.result_ty.to_string(ty_registry)
+            ));
+        }
+
+        Ok(Some(self.result_ty))
     }
 
     fn affects_state(&self) -> bool {

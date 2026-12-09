@@ -67,7 +67,7 @@ enum SimpleNodeMetadata {
     OpToDegrees,
     OpVector(Vector),
     OpMatrix(Matrix),
-    OpBranchSelectorToCase(Int, Vec<BranchCase>),
+    OpBranchSelectorToCase(Int, Type, Vec<BranchCase>),
     OpConvertToU32,
     OpConvertToI32,
     OpConvertToF32,
@@ -141,9 +141,11 @@ impl SimpleNodeMetadata {
             SimpleNode::OpToDegrees(_) => SimpleNodeMetadata::OpToDegrees,
             SimpleNode::OpVector(n) => SimpleNodeMetadata::OpVector(n.intrinsic().ty),
             SimpleNode::OpMatrix(n) => SimpleNodeMetadata::OpMatrix(n.intrinsic().ty),
-            SimpleNode::OpBranchSelectorToCase(n) => {
-                SimpleNodeMetadata::OpBranchSelectorToCase(n.encoding(), n.cases().to_vec())
-            }
+            SimpleNode::OpBranchSelectorToCase(n) => SimpleNodeMetadata::OpBranchSelectorToCase(
+                n.encoding(),
+                n.result_ty(),
+                n.cases().to_vec(),
+            ),
             SimpleNode::OpConvertToU32(_) => SimpleNodeMetadata::OpConvertToU32,
             SimpleNode::OpConvertToI32(_) => SimpleNodeMetadata::OpConvertToI32,
             SimpleNode::OpConvertToF32(_) => SimpleNodeMetadata::OpConvertToF32,
