@@ -22,7 +22,7 @@ use crate::rvsdg::visit::region_nodes::RegionNodesVisitor;
 use crate::rvsdg::{
     Connectivity, Node, NodeKind, Region, Rvsdg, SimpleNode, ValueInput, ValueOrigin, visit,
 };
-use crate::ty::{Int, TY_BOOL, TY_I32, TY_U32};
+use crate::ty::{Int, TY_BOOL, TY_I32, TY_U32, Type};
 use crate::{BranchCase, Module};
 
 #[derive(Clone, Debug)]
@@ -184,6 +184,22 @@ fn is_identity_mapping(encoding: Int, cases: &[BranchCase]) -> bool {
     true
 }
 
+fn convert_value(rvsdg: &mut Rvsdg, region: Region, value: ValueInput, ty: Type) -> ValueInput {
+    if value.ty == ty {
+        return value;
+    }
+
+    // Case values may be discriminants. Convert them explicitly when routing through backend
+    // integer values, or through unsigned indices after folding an identity mapping.
+    let node = match ty {
+        TY_I32 => rvsdg.add_op_convert_to_i32(region, value),
+        TY_U32 => rvsdg.add_op_convert_to_u32(region, value),
+        _ => unreachable!(),
+    };
+
+    ValueInput::output(ty, node, 0)
+}
+
 pub struct BranchSelectorNormalizer {
     cache: FxHashMap<(Region, ValueOrigin), ResolvedValue>,
     collector: SwitchCollector,
@@ -334,22 +350,11 @@ impl BranchSelectorNormalizer {
                         output: 0,
                     }
                 }
-                ResolvedValue::Case { value, .. } if value_ty == TY_U32 && value.ty == TY_I32 => {
-                    // We allow "identity" case mappings to fold into `Index` value kinds, even if
-                    // the case value is unsigned. However, we'll have to convert the value to an
-                    // unsigned integer. Note that after conversion, negative values will still
-                    // correctly map to the default case.
-
-                    let node = rvsdg.add_op_convert_to_u32(branch_region, *value);
-
-                    ValueOrigin::Output {
-                        producer: node,
-                        output: 0,
-                    }
-                }
                 ResolvedValue::Bool(v)
                 | ResolvedValue::Case { value: v, .. }
-                | ResolvedValue::Index(v) => v.origin,
+                | ResolvedValue::Index(v) => {
+                    convert_value(rvsdg, branch_region, *v, value_ty).origin
+                }
                 ResolvedValue::Constant(n) => {
                     let node = if value_ty == TY_BOOL {
                         // Constant(0) maps to true, Constant(1) maps to false for Bool results.
@@ -505,7 +510,7 @@ impl BranchSelectorNormalizer {
             }
             ResolvedValue::Bool(v)
             | ResolvedValue::Case { value: v, .. }
-            | ResolvedValue::Index(v) => *v,
+            | ResolvedValue::Index(v) => convert_value(rvsdg, outer_region, *v, ty),
             ResolvedValue::Constant(n) => {
                 let node = if ty == TY_BOOL {
                     rvsdg.add_const_bool(outer_region, *n == 0)
@@ -538,7 +543,7 @@ impl BranchSelectorNormalizer {
             }
             ResolvedValue::Bool(v)
             | ResolvedValue::Case { value: v, .. }
-            | ResolvedValue::Index(v) => *v,
+            | ResolvedValue::Index(v) => convert_value(rvsdg, loop_region, *v, ty),
             ResolvedValue::Constant(n) => {
                 let node = if ty == TY_BOOL {
                     rvsdg.add_const_bool(loop_region, *n == 0)
