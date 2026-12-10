@@ -9,6 +9,7 @@ mod for_each;
 mod is_partitioned;
 mod last;
 mod max;
+mod min;
 mod nth;
 mod partition_in_place;
 mod position;
