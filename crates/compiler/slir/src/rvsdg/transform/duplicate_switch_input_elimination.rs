@@ -60,12 +60,13 @@ impl DuplicateSwitchInputEliminator {
         // The first input is the branch-selector, we only look for duplicates in inputs that are
         // passed in as branch arguments.
         for i in 0..arg_count {
-            let origin = rvsdg[switch_node].value_inputs()[i + 1].origin;
+            let input = rvsdg[switch_node].value_inputs()[i + 1];
 
             // Search for duplicate inputs to the right; any duplicates to the left will have
-            // already been adjusted.
+            // already been adjusted. Compare types as well: the same origin can feed differently
+            // typed arguments through pointer coercion.
             for j in i + 1..arg_count {
-                if rvsdg[switch_node].value_inputs()[j + 1].origin == origin {
+                if rvsdg[switch_node].value_inputs()[j + 1] == input {
                     for b in 0..branch_count {
                         let branch = rvsdg[switch_node].expect_switch().branches()[b];
 
