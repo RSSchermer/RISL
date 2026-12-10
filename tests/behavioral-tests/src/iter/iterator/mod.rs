@@ -13,6 +13,7 @@ mod for_each;
 mod ge;
 mod gt;
 mod is_partitioned;
+mod is_sorted;
 mod last;
 mod le;
 mod lt;
