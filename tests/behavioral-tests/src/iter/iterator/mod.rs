@@ -18,6 +18,7 @@ mod max_by_key;
 mod min;
 mod min_by;
 mod min_by_key;
+mod ne;
 mod nth;
 mod partial_cmp;
 mod partial_cmp_by;
