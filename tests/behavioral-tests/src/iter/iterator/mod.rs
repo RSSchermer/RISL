@@ -2,6 +2,7 @@ mod advance_by;
 mod all;
 mod any;
 mod cmp;
+mod cmp_by;
 mod count;
 mod find;
 mod find_map;
