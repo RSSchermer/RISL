@@ -20,6 +20,7 @@ mod position;
 mod reduce;
 mod rposition;
 mod size_hint;
+mod sum;
 mod try_find;
 mod try_fold;
 mod try_for_each;
