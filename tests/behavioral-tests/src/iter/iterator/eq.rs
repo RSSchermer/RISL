@@ -91,8 +91,8 @@ async fn run() -> Result<(), Box<dyn Error>> {
         }
     );
 
-    // The known unequal lengths return false without consuming any further items,
-    // even when one sequence is a strict prefix of the other.
+    // The known unequal lengths return false without consuming any further items, even when one 
+    // sequence is a strict prefix of the other.
     assert_eq!(
         runner.run(2, 0, [9, 9, 1, 2], [1, 2, 3, 4]).await?,
         Results {
