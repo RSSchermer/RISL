@@ -1,6 +1,7 @@
 mod advance_by;
 mod all;
 mod any;
+mod cmp;
 mod count;
 mod find;
 mod find_map;
