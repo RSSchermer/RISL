@@ -12,6 +12,7 @@ mod max;
 mod max_by;
 mod max_by_key;
 mod min;
+mod min_by;
 mod min_by_key;
 mod nth;
 mod partition_in_place;
