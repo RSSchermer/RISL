@@ -4,6 +4,7 @@ mod any;
 mod cmp;
 mod cmp_by;
 mod count;
+mod eq;
 mod find;
 mod find_map;
 mod fold;
