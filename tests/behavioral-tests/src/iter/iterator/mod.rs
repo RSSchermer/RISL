@@ -17,6 +17,7 @@ mod min_by_key;
 mod nth;
 mod partition_in_place;
 mod position;
+mod product;
 mod reduce;
 mod rposition;
 mod size_hint;
