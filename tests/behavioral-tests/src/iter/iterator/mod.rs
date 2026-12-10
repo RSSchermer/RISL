@@ -5,6 +5,7 @@ mod cmp;
 mod cmp_by;
 mod count;
 mod eq;
+mod eq_by;
 mod find;
 mod find_map;
 mod fold;
