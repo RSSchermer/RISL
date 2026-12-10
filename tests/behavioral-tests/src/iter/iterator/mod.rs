@@ -17,6 +17,7 @@ mod min;
 mod min_by;
 mod min_by_key;
 mod nth;
+mod partial_cmp;
 mod partition_in_place;
 mod position;
 mod product;
