@@ -10,6 +10,7 @@ mod find;
 mod find_map;
 mod fold;
 mod for_each;
+mod ge;
 mod gt;
 mod is_partitioned;
 mod last;
