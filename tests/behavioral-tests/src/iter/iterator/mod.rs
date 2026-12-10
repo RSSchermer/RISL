@@ -15,6 +15,7 @@ mod gt;
 mod is_partitioned;
 mod is_sorted;
 mod is_sorted_by;
+mod is_sorted_by_key;
 mod last;
 mod le;
 mod lt;
