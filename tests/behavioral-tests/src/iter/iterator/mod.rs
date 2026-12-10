@@ -1,6 +1,7 @@
 mod advance_by;
 mod all;
 mod any;
+mod by_ref;
 mod cmp;
 mod cmp_by;
 mod count;
