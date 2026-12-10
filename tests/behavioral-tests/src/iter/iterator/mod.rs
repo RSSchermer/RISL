@@ -12,6 +12,7 @@ mod fold;
 mod for_each;
 mod is_partitioned;
 mod last;
+mod lt;
 mod max;
 mod max_by;
 mod max_by_key;
