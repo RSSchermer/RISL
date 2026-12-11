@@ -14,6 +14,7 @@ mod mul_assign;
 mod neg;
 mod not;
 mod range;
+mod range_from;
 mod range_full;
 mod rem;
 mod rem_assign;
