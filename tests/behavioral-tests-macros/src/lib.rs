@@ -170,6 +170,7 @@ impl Parse for MacroInput {
 ///
 ///   For all binding types, the buffer is created from `CpuTy`, while the shader binding uses the
 ///   binding type parameterized by `GpuTy`. The `CpuTy` and `GpuTy` must be "binding compatible".
+///   Use `inputs: {}` for a shader without inputs; the generated `run` method takes no arguments.
 /// - `result`: the type of the test-result. Creates a read-write storage binding called `RESULT`
 ///   of the specified type. The type must implement [Clone] and must be storage binding compatible.
 /// - `shader`: the test code. May access any of the input bindings by their `<IDENT>` or the result
@@ -280,6 +281,12 @@ pub fn test_runner(macro_input: TokenStream) -> TokenStream {
         });
     }
 
+    let (input_resource_generics, input_layout_generics) = if macro_input.inputs.is_empty() {
+        (quote! {}, quote! {})
+    } else {
+        (quote! { <'a> }, quote! { <'static> })
+    };
+
     // We explicitly set the span of the generated `shader_risl!` macro call to `Span::call_site()`.
     // This is done because `risl_request` currently relies on the span of the artifact-request
     // macro being globally unique in order to generate unique request IDs. If the `shader_risl!`
@@ -313,12 +320,12 @@ pub fn test_runner(macro_input: TokenStream) -> TokenStream {
             empa::shader_module::#shader_risl_ident!(shader_mod);
 
         #[derive(empa::resource_binding::Resources)]
-        struct InputResources<'a> {
+        struct InputResources #input_resource_generics {
             #input_resource_fields
         }
 
         type InputLayout =
-            <InputResources<'static> as empa::resource_binding::Resources>::Layout;
+            <InputResources #input_layout_generics as empa::resource_binding::Resources>::Layout;
 
         #[derive(empa::resource_binding::Resources)]
         struct ResultResources<'a> {
