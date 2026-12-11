@@ -706,6 +706,16 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
 
                 OperandRef { val, layout }
             }
+            mir::Rvalue::NullaryOp(
+                mir::NullOp::RuntimeChecks(mir::RuntimeChecks::OverflowChecks),
+                ..,
+            ) => {
+                // RISL always disables overflow checks for GPU code.
+                OperandRef {
+                    val: OperandValue::Immediate(bx.cx().const_bool(false)),
+                    layout: TyAndLayout::expect_from_ty(Ty::bool_ty()),
+                }
+            }
             mir::Rvalue::ThreadLocalRef(..)
             | mir::Rvalue::ShallowInitBox(..)
             | mir::Rvalue::NullaryOp(..) => {

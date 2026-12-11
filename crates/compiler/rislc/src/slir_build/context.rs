@@ -1026,7 +1026,7 @@ impl<'a, 'tcx> ConstCodegenMethods for CodegenContext<'a, 'tcx> {
     }
 
     fn const_bool(&self, val: bool) -> Self::Value {
-        todo!()
+        slir::cfg::Value::InlineConst(slir::cfg::InlineConst::Bool(val)).into()
     }
 
     fn const_i8(&self, i: i8) -> Self::Value {
