@@ -1,0 +1,14 @@
+mod count;
+mod fold;
+mod is_sorted;
+mod last;
+mod max;
+mod min;
+mod next;
+mod next_back;
+mod nth;
+mod nth_back;
+mod rfold;
+mod size_hint;
+mod try_fold;
+mod try_rfold;

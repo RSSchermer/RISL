@@ -1,6 +1,6 @@
 use std::iter::Step;
 use std::num::NonZero;
-use std::ops::Range;
+use std::ops::{Range, RangeInclusive};
 
 use risl_macros::gpu;
 
@@ -50,5 +50,18 @@ pub fn range_advance_back_by<A: Step>(iter: &mut Range<A>, n: usize) -> Result<(
     )
 )]
 pub fn range_count<A: Step>(iter: Range<A>) -> usize {
+    iter.size_hint().0
+}
+
+// Avoid core's unsupported count-overflow panic path. Return the exact count
+// when representable and saturate on overflow.
+#[gpu]
+#[cfg_attr(
+    rislc,
+    rislc::core_shim(
+        "core::iter::range::<impl core::iter::Iterator for core::ops::RangeInclusive<A>>::count"
+    )
+)]
+pub fn range_inclusive_count<A: Step>(iter: RangeInclusive<A>) -> usize {
     iter.size_hint().0
 }
