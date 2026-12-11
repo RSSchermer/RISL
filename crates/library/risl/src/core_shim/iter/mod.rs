@@ -9,6 +9,7 @@ pub mod filter;
 pub mod flat_map;
 pub mod flatten;
 pub mod peekable;
+pub mod range;
 pub mod skip;
 pub mod step;
 pub mod take;

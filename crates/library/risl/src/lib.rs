@@ -5,6 +5,7 @@
     nonzero_internals,
     ptr_metadata,
     specialization,
+    step_trait,
     trusted_random_access,
     try_trait_v2
 )]
