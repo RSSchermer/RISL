@@ -668,6 +668,16 @@ pub struct StructField {
 #[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Debug)]
 pub enum TypeKind {
     Scalar(ScalarKind),
+
+    /// Represents an enum discriminant.
+    ///
+    /// This type exists to allow us to support narrow integer widths (8 bit and 16 bit) for enum
+    /// discriminants, on backends that do not support them (like WGSL). On such backends we don't
+    /// attempt to generally emulate narrow integer widths. However, enum discriminants only allow
+    /// equality checks, which is trivially emulated by casting to a 32-bit integer.
+    ///
+    /// This is important as certain key enums in the Rust standard library ([core::cmp::Ordering])
+    /// explicitly use a narrow integer representation.
     Discriminant(Int),
     Atomic(ScalarKind),
     Vector(Vector),
