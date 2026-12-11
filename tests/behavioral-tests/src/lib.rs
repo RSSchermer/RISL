@@ -12,7 +12,9 @@
     iterator_try_reduce,
     try_find,
     step_trait,
-    exact_size_is_empty
+    exact_size_is_empty,
+    new_range_api,
+    range_into_bounds
 )]
 
 mod adt;
@@ -29,6 +31,7 @@ mod nested_mergable_control_flow;
 mod num;
 mod ops;
 mod option;
+mod range;
 mod slice;
 mod switch_int;
 mod unreachable_function_call;

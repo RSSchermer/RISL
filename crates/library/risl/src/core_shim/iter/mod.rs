@@ -10,6 +10,7 @@ pub mod flat_map;
 pub mod flatten;
 pub mod peekable;
 pub mod range;
+pub mod range_legacy;
 pub mod skip;
 pub mod step;
 pub mod take;
