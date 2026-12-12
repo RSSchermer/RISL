@@ -1,7 +1,9 @@
 use crate::Module;
 use crate::rvsdg::visit::region_nodes::{self, RegionNodesVisitor, visit_region};
-use crate::rvsdg::{Node, NodeKind, Region, Rvsdg, SimpleNode, ValueOrigin};
-use crate::ty::{EnumDiscriminant, TY_BOOL, TY_F32, TY_I32, TY_U32};
+use crate::rvsdg::{
+    Connectivity, Node, NodeKind, Region, Rvsdg, SimpleNode, StateOrigin, ValueInput, ValueOrigin,
+};
+use crate::ty::{EnumDiscriminant, TY_BOOL, TY_F32, TY_I32, TY_U32, TypeKind};
 
 pub struct FallbackValueReplacer {
     queue: Vec<(Node, Region)>,
@@ -23,7 +25,26 @@ impl FallbackValueReplacer {
                 _ => unreachable!(),
             };
 
+            let is_storage_aggregate = matches!(
+                *rvsdg.ty().kind(ty),
+                TypeKind::Array { .. } | TypeKind::Struct(_)
+            );
+
             let replacement_node = match ty {
+                // A plain array (or struct) that survived scalar replacement has no constant
+                // representation. Materialize its fallback by loading from a fresh alloca at the
+                // start of the region's state chain: the alloca is emitted as a zero-initialized
+                // local, so the loaded value is a zero/"don't care" aggregate.
+                _ if is_storage_aggregate => {
+                    let alloca = rvsdg.add_op_alloca(region, ty);
+                    let ptr_ty = rvsdg[alloca].value_outputs()[0].ty;
+
+                    rvsdg.add_op_load(
+                        region,
+                        ValueInput::output(ptr_ty, alloca, 0),
+                        StateOrigin::Argument,
+                    )
+                }
                 TY_U32 => rvsdg.add_const_u32(region, 0),
                 TY_I32 => rvsdg.add_const_i32(region, 0),
                 TY_F32 => rvsdg.add_const_f32(region, 0.0),
