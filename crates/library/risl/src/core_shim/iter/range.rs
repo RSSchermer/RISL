@@ -1,6 +1,6 @@
 use std::iter::Step;
 use std::num::NonZero;
-use std::range::RangeIter;
+use std::range::{RangeInclusiveIter, RangeIter};
 
 use risl_macros::gpu;
 
@@ -44,6 +44,26 @@ pub fn range_iter_advance_back_by<A: Step>(
 
     if taken > 0 {
         iter.nth_back(taken - 1);
+    }
+
+    NonZero::new(n - taken).map_or(Ok(()), Err)
+}
+
+#[gpu]
+#[cfg_attr(
+    rislc,
+    rislc::core_shim("<core::range::RangeInclusiveIter<A> as core::iter::Iterator>::advance_by")
+)]
+pub fn range_inclusive_iter_advance_by<A: Step>(
+    iter: &mut RangeInclusiveIter<A>,
+    n: usize,
+) -> Result<(), NonZero<usize>> {
+    let steps = iter.size_hint();
+    let available = steps.1.unwrap_or(steps.0);
+    let taken = available.min(n);
+
+    if taken > 0 {
+        iter.nth(taken - 1);
     }
 
     NonZero::new(n - taken).map_or(Ok(()), Err)
