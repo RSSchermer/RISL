@@ -22,7 +22,7 @@ test_runner! {
             last: *END,
         }
         .into_iter();
-        
+
         let mut i = 0;
 
         while i < *PRECONSUME_BACK {
