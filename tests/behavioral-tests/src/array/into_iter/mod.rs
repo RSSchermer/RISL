@@ -2,6 +2,7 @@ mod advance_back_by;
 mod advance_by;
 mod as_mut_slice;
 mod as_slice;
+mod clone;
 mod count;
 mod empty;
 mod fold;
