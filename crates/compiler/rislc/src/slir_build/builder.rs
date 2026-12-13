@@ -752,7 +752,7 @@ impl<'a, 'tcx> BuilderMethods<'a> for Builder<'a, 'tcx> {
     }
 
     fn load_operand(&mut self, place: &PlaceRef<Self::Value>) -> OperandRef<Self::Value> {
-        if place.layout.layout.is_1zst() {
+        if place.layout.is_zst() {
             return OperandRef::zero_sized(place.layout.clone());
         }
 

@@ -11,7 +11,7 @@ use rustc_public::mir::mono::{Instance, StaticDef};
 use rustc_public::rustc_internal::internal;
 use rustc_public::target::MachineSize;
 use rustc_public::ty::{
-    Align, Allocation, FnDef, GenericArgKind, GenericArgs, IntTy, RigidTy, TyKind, UintTy,
+    Align, Allocation, FnDef, GenericArgKind, GenericArgs, IntTy, RigidTy, Ty, TyKind, UintTy,
     VariantIdx,
 };
 use rustc_public::{CrateDef, abi};
@@ -317,6 +317,10 @@ impl<'a, 'tcx> CodegenContext<'a, 'tcx> {
             return ty;
         }
 
+        if let Some(ty) = self.try_register_as_array_iter_ty(layout) {
+            return ty;
+        }
+
         // Payload-bearing enums need explicit variants even when rustc uses a scalar niche.
         // Fieldless enums with scalar layouts can use the scalar registration below.
         if let VariantsShape::Multiple { variants, .. } = &layout.layout.variants
@@ -463,6 +467,64 @@ impl<'a, 'tcx> CodegenContext<'a, 'tcx> {
         );
 
         Some(ty)
+    }
+
+    fn try_register_as_array_iter_ty(&self, layout: &TyAndLayout) -> Option<slir::ty::Type> {
+        let tcx = self.rcx.tcx();
+
+        let TyKind::RigidTy(RigidTy::Adt(def, generics)) = layout.ty.kind() else {
+            return None;
+        };
+
+        if !tcx.is_diagnostic_item(rustc_span::sym::ArrayIntoIter, internal(tcx, def.def_id())) {
+            return None;
+        }
+
+        let element_ty = *generics.0[0].expect_ty();
+        let count = generics.0[1].expect_const().eval_target_usize().unwrap();
+        let array_ty = Ty::try_new_array(element_ty, count).unwrap();
+        let array_layout = TyAndLayout::expect_from_ty(array_ty);
+
+        let mut fields = vec![
+            // The `start` of the element range
+            slir::ty::StructField {
+                offset: 0,
+                ty: slir::ty::TY_U32,
+                io_binding: None,
+            },
+            // The `end` (exclusive) of the element range
+            slir::ty::StructField {
+                offset: 8,
+                ty: slir::ty::TY_U32,
+                io_binding: None,
+            },
+        ];
+
+        // We only add an `elements` field if the array is not zero-sized; zero-sized array don't
+        // need element data.
+        if array_layout.layout.size.bytes() != 0 {
+            let FieldsShape::Arbitrary { ref offsets, .. } = layout.layout.fields else {
+                unreachable!()
+            };
+
+            // The `elements` of the array.
+            fields.push(slir::ty::StructField {
+                offset: offsets[2].bytes() as u64,
+                ty: self.ty_and_layout_resolve(&array_layout),
+                io_binding: None,
+            });
+        }
+
+        Some(
+            self.module.borrow().ty.register(
+                slir::ty::Struct {
+                    fields,
+                    align: None,
+                    size: None,
+                }
+                .into(),
+            ),
+        )
     }
 
     fn resolve_scalar_ty(&self, scalar: abi::Scalar, layout: &TyAndLayout) -> slir::ty::Type {
@@ -1276,7 +1338,7 @@ impl<'a, 'tcx> LayoutTypeCodegenMethods for CodegenContext<'a, 'tcx> {
         match layout.layout.abi {
             ValueAbi::Scalar(_) | ValueAbi::Vector { .. } => true,
             ValueAbi::ScalarPair(..) => false,
-            ValueAbi::Aggregate { .. } => layout.layout.is_1zst(),
+            ValueAbi::Aggregate { .. } => layout.is_zst(),
         }
     }
 

@@ -101,7 +101,7 @@ enum LocalRef<V> {
 
 impl<'tcx, V: CodegenObject> LocalRef<V> {
     fn new_operand(layout: TyAndLayout) -> LocalRef<V> {
-        if layout.layout.is_1zst() {
+        if layout.is_zst() {
             // Zero-size temporaries aren't always initialized, which
             // doesn't matter because they don't contain data, but
             // we need something sufficiently aligned in the operand.

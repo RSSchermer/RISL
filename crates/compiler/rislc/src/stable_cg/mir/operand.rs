@@ -122,7 +122,7 @@ impl<V: CodegenObject> OperandValue<V> {
         ty: &TyAndLayout,
     ) -> bool {
         match self {
-            OperandValue::ZeroSized => ty.layout.is_1zst(),
+            OperandValue::ZeroSized => ty.is_zst(),
             OperandValue::Immediate(_) => cx.is_backend_immediate(ty),
             OperandValue::Pair(_, _) => cx.is_backend_scalar_pair(ty),
             OperandValue::Ref(_) => cx.is_backend_ref(ty),
@@ -155,7 +155,7 @@ impl<V: CodegenObject> fmt::Debug for OperandRef<V> {
 
 impl<'a, V: CodegenObject> OperandRef<V> {
     pub fn zero_sized(layout: TyAndLayout) -> OperandRef<V> {
-        assert!(layout.layout.is_1zst());
+        assert!(layout.is_zst());
 
         OperandRef {
             val: OperandValue::ZeroSized,
@@ -217,7 +217,7 @@ impl<'a, V: CodegenObject> OperandRef<V> {
                         layout,
                     };
                 }
-                _ if layout.layout.is_1zst() => return OperandRef::zero_sized(layout),
+                _ if layout.is_zst() => return OperandRef::zero_sized(layout),
                 _ => {}
             }
         }
@@ -335,7 +335,7 @@ impl<'a, V: CodegenObject> OperandRef<V> {
 
         let mut val = match (self.val, &self.layout.layout.abi) {
             // If the field is ZST, it has no data.
-            _ if field.layout.is_1zst() => OperandValue::ZeroSized,
+            _ if field.is_zst() => OperandValue::ZeroSized,
 
             // Newtype of a scalar, scalar pair or vector.
             (OperandValue::Immediate(_) | OperandValue::Pair(..), _)
@@ -419,7 +419,7 @@ impl<'a, 'tcx, V: CodegenObject> OperandValue<V> {
     ) -> OperandValue<V> {
         assert!(layout.layout.is_sized());
 
-        if layout.layout.is_1zst() {
+        if layout.is_zst() {
             OperandValue::ZeroSized
         } else if bx.cx().is_backend_immediate(&layout) {
             let ibty = bx.cx().immediate_backend_type(&layout);
@@ -607,7 +607,7 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
                             // ZSTs don't require any actual memory access.
                             let elem = o.layout.field(0);
 
-                            if elem.layout.is_1zst() {
+                            if elem.is_zst() {
                                 o = OperandRef::zero_sized(elem);
                             } else {
                                 return None;
@@ -636,11 +636,11 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
         place_ref: mir::visit::PlaceRef,
     ) -> OperandRef<Bx::Value> {
         let ty = place_ref.ty(self.mir.locals()).unwrap();
-        let layout = ty.layout().unwrap().shape();
+        let layout = TyAndLayout::expect_from_ty(ty);
 
         // ZSTs don't require any actual memory access.
-        if layout.is_1zst() {
-            return OperandRef::zero_sized(TyAndLayout { ty, layout });
+        if layout.is_zst() {
+            return OperandRef::zero_sized(layout);
         }
 
         // TODO: rustc_public::visit::PlaceRef currently does not implement Copy (it should)

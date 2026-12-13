@@ -105,7 +105,7 @@ pub trait LayoutTypeCodegenMethods: BackendTypes {
     /// [`OperandValue::Ref`]: crate::mir::operand::OperandValue::Ref
     /// [`load_operand`]: super::BuilderMethods::load_operand
     fn is_backend_ref(&self, layout: &TyAndLayout) -> bool {
-        !(layout.layout.is_1zst()
+        !(layout.is_zst()
             || self.is_backend_immediate(layout)
             || self.is_backend_scalar_pair(layout))
     }

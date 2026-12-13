@@ -18,6 +18,10 @@ pub struct TyAndLayout {
 }
 
 impl TyAndLayout {
+    pub fn is_zst(&self) -> bool {
+        self.layout.is_sized() && self.layout.size.bits() == 0
+    }
+
     pub fn is_scalar_enum(&self) -> bool {
         matches!(self.layout.abi, ValueAbi::Scalar(_))
             && matches!(self.ty.kind(), TyKind::RigidTy(RigidTy::Adt(def, _))

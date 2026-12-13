@@ -1,6 +1,7 @@
 #![feature(
     core_intrinsics,
     stmt_expr_attributes,
+    array_into_iter_constructors,
     maybe_uninit_array_assume_init,
     maybe_uninit_uninit_array_transpose,
     macro_metavar_expr,

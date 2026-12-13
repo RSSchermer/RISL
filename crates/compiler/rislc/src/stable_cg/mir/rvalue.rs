@@ -125,7 +125,7 @@ fn coerce_unsized_into<'a, Bx: BuilderMethods<'a>>(
                 let src_field = src.project_field(bx, i);
                 let dst_field = dst.project_field(bx, i);
 
-                if dst_field.layout.layout.is_1zst() {
+                if dst_field.layout.is_zst() {
                     // No data here, nothing to copy/coerce.
                     continue;
                 }
@@ -331,7 +331,7 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
                 let cg_elem = self.codegen_operand(bx, elem);
 
                 // Do not generate the loop for zero-sized elements or empty arrays.
-                if dest.layout.layout.is_1zst() {
+                if dest.layout.is_zst() {
                     return;
                 }
 
@@ -366,7 +366,7 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
                     let op = self.codegen_operand(bx, operand);
 
                     // Do not generate stores for zero-sized fields.
-                    if !op.layout.layout.is_1zst() {
+                    if !op.layout.is_zst() {
                         let field_index = active_field_index.unwrap_or(i);
 
                         let field = if matches!(kind, mir::AggregateKind::Array(_)) {
@@ -908,7 +908,7 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
                     .ty;
                 let pointee_layout = TyAndLayout::expect_from_ty(pointee_type);
 
-                if pointee_layout.layout.is_1zst() {
+                if pointee_layout.is_zst() {
                     // `Offset` works in terms of the size of pointee,
                     // so offsetting a pointer to ZST is a noop.
                     lhs
@@ -1008,7 +1008,7 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
 
     /// Gets which variant of [`OperandValue`] is expected for a particular type.
     fn value_kind(&self, layout: &TyAndLayout) -> OperandValueKind {
-        if layout.layout.is_1zst() {
+        if layout.is_zst() {
             OperandValueKind::ZeroSized
         } else if self.cx.is_backend_immediate(layout) {
             assert!(!self.cx.is_backend_scalar_pair(layout));

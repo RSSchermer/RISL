@@ -40,7 +40,7 @@ pub fn provide(providers: &mut Providers) {
 
             if matches!(arg.layout.layout.variants(), Variants::Multiple { .. })
                 && !is_scalar_enum(&arg.layout)
-                && !arg.layout.is_1zst()
+                && !arg.layout.is_zst()
                 && !matches!(arg.mode, PassMode::Indirect { .. } | PassMode::Ignore)
             {
                 arg.mode = PassMode::Indirect {
@@ -119,6 +119,48 @@ pub fn provide(providers: &mut Providers) {
         } = query;
 
         if let TyKind::Adt(def, generic_args) = ty.kind() {
+            if tcx.is_diagnostic_item(rustc_span::sym::ArrayIntoIter, def.def_id()) {
+                let Some(count) = generic_args.const_at(1).try_to_target_usize(tcx) else {
+                    return (rustc_interface::DEFAULT_QUERY_PROVIDERS.layout_of)(tcx, query);
+                };
+
+                if count > u32::MAX as u64 {
+                    tcx.dcx()
+                        .fatal("array iterator capacity exceeds RISL's 32-bit index range");
+                }
+
+                let array_ty = Ty::new_array(tcx, generic_args.type_at(0), count);
+                let array = tcx.layout_of(typing_env.as_query_input(array_ty))?;
+                let align = array.align.abi.max(Align::EIGHT);
+                let data_offset = Size::from_bytes(16).align_to(array.align.abi);
+                let size = (data_offset + array.size)
+                    .max(Size::from_bytes(24))
+                    .align_to(align);
+                let layout = tcx.mk_layout(LayoutData {
+                    fields: FieldsShape::Arbitrary {
+                        offsets: rustc_index::IndexVec::from_raw(vec![
+                            Size::ZERO,
+                            Size::from_bytes(8),
+                            data_offset,
+                        ]),
+                        memory_index: rustc_index::IndexVec::from_raw(vec![0, 1, 2]),
+                    },
+                    variants: Variants::Single {
+                        index: VariantIdx::new(0),
+                    },
+                    backend_repr: BackendRepr::Memory { sized: true },
+                    largest_niche: None,
+                    uninhabited: false,
+                    align: AbiAlign::new(align),
+                    size,
+                    max_repr_align: None,
+                    unadjusted_abi_align: align,
+                    randomization_seed: Default::default(),
+                });
+
+                return Ok(TyAndLayout { ty, layout });
+            }
+
             let def_path = tcx.def_path(def.def_id());
 
             if is_slice_iter_def(tcx, def_path) {

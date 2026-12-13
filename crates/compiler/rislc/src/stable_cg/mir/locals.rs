@@ -124,7 +124,7 @@ pub(super) fn needs_alloca<'a, Bx: BuilderMethods<'a>>(
 }
 
 fn ty_contains_enum(ty_layout: &TyAndLayout) -> bool {
-    if ty_layout.layout.is_1zst() || ty_layout.is_scalar_enum() {
+    if ty_layout.is_zst() || ty_layout.is_scalar_enum() {
         return false;
     }
 
@@ -215,8 +215,20 @@ impl<'a, 'b, Bx: BuilderMethods<'b>> MirVisitor for NeedsInitAnalyzer<'a, 'b, Bx
     }
 
     fn visit_terminator(&mut self, term: &Terminator, location: Location) {
-        if let TerminatorKind::Call { destination, .. } = &term.kind {
-            self.visit_assign_or_call_dest(destination);
+        match &term.kind {
+            TerminatorKind::Call { destination, .. } => {
+                self.visit_assign_or_call_dest(destination);
+            }
+            TerminatorKind::Drop { place, .. } => {
+                let is_indirect =
+                    matches!(place.projection.first(), Some(mir::ProjectionElem::Deref));
+
+                if !is_indirect {
+                    // Drop glue needs a pointer, even for scalar or scalar-pair locals.
+                    self.needs_alloca.insert(place.local);
+                }
+            }
+            _ => {}
         }
 
         self.super_terminator(term, location)

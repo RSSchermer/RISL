@@ -8,6 +8,7 @@ use slir::BinaryOperator;
 use slir::cfg::{BlockPosition, InlineConst, LocalBinding, Terminator};
 use slir::ty::{TY_I32, TY_U32};
 
+use crate::slir_build::array_iter;
 use crate::slir_build::builder::Builder;
 use crate::slir_build::context::CodegenContext;
 use crate::stable_cg::traits::{BuilderMethods, MiscCodegenMethods};
@@ -34,6 +35,14 @@ pub fn maybe_rislc_intrinsic(item: MonoItem, cx: &CodegenContext) -> Option<Mono
             RislIntrinsic::SliceIterEnd => define_slice_iter_end(instance, cx),
             RislIntrinsic::SliceIterSetEnd => define_slice_iter_set_end(instance, cx),
             RislIntrinsic::SliceIterClone => define_slice_iter_clone(instance, cx),
+            RislIntrinsic::ArrayIterNew
+            | RislIntrinsic::ArrayIterEmpty
+            | RislIntrinsic::ArrayIterStartRef
+            | RislIntrinsic::ArrayIterEndRef
+            | RislIntrinsic::ArrayIterTake
+            | RislIntrinsic::ArrayIterPut
+            | RislIntrinsic::ArrayIterGetRef
+            | RislIntrinsic::ArrayIterSlice => array_iter::define(instance, cx, intrinsic),
             RislIntrinsic::ChainARef
             | RislIntrinsic::CycleOrigRef
             | RislIntrinsic::EnumerateIterRef
@@ -115,6 +124,14 @@ pub enum RislIntrinsic {
     SliceIterEnd,
     SliceIterSetEnd,
     SliceIterClone,
+    ArrayIterNew,
+    ArrayIterEmpty,
+    ArrayIterStartRef,
+    ArrayIterEndRef,
+    ArrayIterTake,
+    ArrayIterPut,
+    ArrayIterGetRef,
+    ArrayIterSlice,
     ChainARef,
     ChainBRef,
     CycleOrigRef,
@@ -200,6 +217,14 @@ fn resolve_intrinsic(attr: &Attribute) -> RislIntrinsic {
         "#[rislc::intrinsic(slice_iter_end)]" => RislIntrinsic::SliceIterEnd,
         "#[rislc::intrinsic(slice_iter_set_end)]" => RislIntrinsic::SliceIterSetEnd,
         "#[rislc::intrinsic(slice_iter_clone)]" => RislIntrinsic::SliceIterClone,
+        "#[rislc::intrinsic(array_iter_new)]" => RislIntrinsic::ArrayIterNew,
+        "#[rislc::intrinsic(array_iter_empty)]" => RislIntrinsic::ArrayIterEmpty,
+        "#[rislc::intrinsic(array_iter_start_ref)]" => RislIntrinsic::ArrayIterStartRef,
+        "#[rislc::intrinsic(array_iter_end_ref)]" => RislIntrinsic::ArrayIterEndRef,
+        "#[rislc::intrinsic(array_iter_take)]" => RislIntrinsic::ArrayIterTake,
+        "#[rislc::intrinsic(array_iter_put)]" => RislIntrinsic::ArrayIterPut,
+        "#[rislc::intrinsic(array_iter_get_ref)]" => RislIntrinsic::ArrayIterGetRef,
+        "#[rislc::intrinsic(array_iter_slice)]" => RislIntrinsic::ArrayIterSlice,
         "#[rislc::intrinsic(chain_a_ref)]" => RislIntrinsic::ChainARef,
         "#[rislc::intrinsic(chain_b_ref)]" => RislIntrinsic::ChainBRef,
         "#[rislc::intrinsic(cycle_orig_ref)]" => RislIntrinsic::CycleOrigRef,

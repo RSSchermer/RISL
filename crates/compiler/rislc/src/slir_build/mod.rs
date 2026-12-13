@@ -7,6 +7,7 @@ use crate::slir_build::context::CodegenContext;
 use crate::slir_build::risl_intrinsic::maybe_rislc_intrinsic;
 use crate::stable_cg::MonoItemExt;
 
+mod array_iter;
 pub mod builder;
 pub mod context;
 pub mod risl_intrinsic;

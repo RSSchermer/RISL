@@ -48,6 +48,18 @@ gen_intrinsic!(slice_iter_set_start: fn slice_iter_mut_set_start<T>(slice: &mut 
 gen_intrinsic!(slice_iter_end: fn slice_iter_mut_end<T>(slice: &core::slice::IterMut<'_, T>) -> usize);
 gen_intrinsic!(slice_iter_set_end: fn slice_iter_mut_set_end<T>(slice: &mut core::slice::IterMut<'_, T>, end: usize));
 
+gen_intrinsic!(array_iter_new: fn array_iter_new<T, const N: usize>(array: [T; N]) -> core::array::IntoIter<T, N>);
+gen_intrinsic!(array_iter_empty: fn array_iter_empty<T, const N: usize>() -> core::array::IntoIter<T, N>);
+gen_intrinsic!(array_iter_start_ref: fn array_iter_start<T, const N: usize>(iter: &core::array::IntoIter<T, N>) -> &usize);
+gen_intrinsic!(array_iter_start_ref: fn array_iter_start_mut<T, const N: usize>(iter: &mut core::array::IntoIter<T, N>) -> &mut usize);
+gen_intrinsic!(array_iter_end_ref: fn array_iter_end<T, const N: usize>(iter: &core::array::IntoIter<T, N>) -> &usize);
+gen_intrinsic!(array_iter_end_ref: fn array_iter_end_mut<T, const N: usize>(iter: &mut core::array::IntoIter<T, N>) -> &mut usize);
+gen_intrinsic!(array_iter_take: fn array_iter_take<T, const N: usize>(iter: &mut core::array::IntoIter<T, N>, index: usize) -> T);
+gen_intrinsic!(array_iter_put: fn array_iter_put<T, const N: usize>(iter: &mut core::array::IntoIter<T, N>, index: usize, value: T));
+gen_intrinsic!(array_iter_get_ref: fn array_iter_get_ref<T, const N: usize>(iter: &core::array::IntoIter<T, N>, index: usize) -> &T);
+gen_intrinsic!(array_iter_slice: fn array_iter_slice<T, const N: usize>(iter: &core::array::IntoIter<T, N>) -> &[T]);
+gen_intrinsic!(array_iter_slice: fn array_iter_slice_mut<T, const N: usize>(iter: &mut core::array::IntoIter<T, N>) -> &mut [T]);
+
 gen_intrinsic!(chain_a_ref: fn chain_a_ref<A, B>(iter: &core::iter::Chain<A, B>) -> &Option<A>);
 gen_intrinsic!(chain_a_ref: fn chain_a_mut<A, B>(iter: &mut core::iter::Chain<A, B>) -> &mut Option<A>);
 gen_intrinsic!(chain_b_ref: fn chain_b_ref<A, B>(iter: &core::iter::Chain<A, B>) -> &Option<B>);
