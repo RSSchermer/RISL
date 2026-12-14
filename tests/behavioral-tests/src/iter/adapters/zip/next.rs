@@ -1,5 +1,94 @@
 #![cfg(feature = "test_iter_adapters_zip_next")]
 
+mod array {
+    use std::error::Error;
+
+    use behavioral_tests_macros::test_runner;
+    use empa::abi;
+    use futures::FutureExt;
+    use risl::gpu;
+
+    const NONE: u32 = u32::MAX;
+
+    #[derive(Copy, Clone, abi::Sized, PartialEq, Default, Debug)]
+    #[gpu]
+    struct Results {
+        a_values: [u32; 5],
+        b_values: [u32; 5],
+    }
+
+    test_runner! {
+        name: Runner,
+        inputs: {
+            A: [u32; 4] as Storage<[u32; 4]>,
+            B: [u32; 4] as Storage<[u32; 4]>,
+            A_START: u32 as Uniform<u32>,
+            B_START: u32 as Uniform<u32>,
+        },
+        result: Results,
+        shader: {
+            let mut a = IntoIterator::into_iter(*A.as_ref());
+            let mut b = IntoIterator::into_iter(*B.as_ref());
+
+            for _ in 0..*A_START {
+                a.next();
+            }
+
+            for _ in 0..*B_START {
+                b.next();
+            }
+
+            let mut iter = a.zip(b);
+
+            unsafe {
+                let result = RESULT.as_mut_unchecked();
+
+                for i in 0..5 {
+                    let (a, b) = iter.next().unwrap_or((NONE, NONE));
+
+                    *result.a_values.get_unchecked_mut(i) = a;
+                    *result.b_values.get_unchecked_mut(i) = b;
+                }
+            }
+        },
+    }
+
+    async fn run() -> Result<(), Box<dyn Error>> {
+        let runner = Runner::init().await?;
+        let a = [1, 2, 3, 4];
+        let b = [5, 6, 7, 8];
+
+        assert_eq!(
+            runner.run(a, b, 1, 1).await?,
+            Results {
+                a_values: [2, 3, 4, NONE, NONE],
+                b_values: [6, 7, 8, NONE, NONE],
+            }
+        );
+        assert_eq!(
+            runner.run(a, b, 2, 1).await?,
+            Results {
+                a_values: [3, 4, NONE, NONE, NONE],
+                b_values: [6, 7, NONE, NONE, NONE],
+            }
+        );
+        assert_eq!(
+            runner.run(a, b, 1, 2).await?,
+            Results {
+                a_values: [2, 3, NONE, NONE, NONE],
+                b_values: [7, 8, NONE, NONE, NONE],
+            }
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn test() {
+        pollster::block_on(run().map(|res| res.unwrap()));
+    }
+}
+
 mod slice {
     use std::error::Error;
 

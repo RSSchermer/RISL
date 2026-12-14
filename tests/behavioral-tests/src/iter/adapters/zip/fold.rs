@@ -1,5 +1,67 @@
 #![cfg(feature = "test_iter_adapters_zip_fold")]
 
+mod array {
+    use std::error::Error;
+
+    use behavioral_tests_macros::test_runner;
+    use futures::FutureExt;
+
+    test_runner! {
+        name: Runner,
+        inputs: {
+            A: [u32; 4] as Storage<[u32; 4]>,
+            B: [u32; 4] as Storage<[u32; 4]>,
+            A_START: u32 as Uniform<u32>,
+            B_START: u32 as Uniform<u32>,
+            PRECONSUME: u32 as Uniform<u32>,
+        },
+        result: u32,
+        shader: {
+            let mut a = IntoIterator::into_iter(*A.as_ref());
+            let mut b = IntoIterator::into_iter(*B.as_ref());
+
+            for _ in 0..*A_START {
+                a.next();
+            }
+
+            for _ in 0..*B_START {
+                b.next();
+            }
+
+            let mut iter = a.zip(b);
+
+            for _ in 0..*PRECONSUME {
+                iter.next();
+            }
+
+            let value = iter.fold(8, |acc, (a, b)| acc * 100 + a * 10 + b);
+
+            unsafe {
+                *RESULT.as_mut_unchecked() = value;
+            }
+        },
+    }
+
+    async fn run() -> Result<(), Box<dyn Error>> {
+        let runner = Runner::init().await?;
+        let a = [1, 2, 3, 4];
+        let b = [5, 6, 7, 8];
+
+        assert_eq!(runner.run(a, b, 1, 1, 0).await?, 8263748);
+        assert_eq!(runner.run(a, b, 1, 1, 1).await?, 83748);
+        assert_eq!(runner.run(a, b, 2, 1, 1).await?, 847);
+        assert_eq!(runner.run(a, b, 1, 2, 1).await?, 838);
+        assert_eq!(runner.run(a, b, 1, 1, 3).await?, 8);
+
+        Ok(())
+    }
+
+    #[test]
+    fn test() {
+        pollster::block_on(run().map(|res| res.unwrap()));
+    }
+}
+
 mod immutable {
     use std::error::Error;
 
