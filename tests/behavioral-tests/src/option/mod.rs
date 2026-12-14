@@ -1,3 +1,7 @@
+mod as_deref;
+mod as_deref_mut;
+mod as_mut;
+mod as_ref;
 mod get_or_insert_with;
 mod insert;
 mod is_none;
