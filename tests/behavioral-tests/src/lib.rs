@@ -16,7 +16,9 @@
     exact_size_is_empty,
     new_range_api,
     range_into_bounds,
-    result_option_map_or_default
+    result_option_map_or_default,
+    option_zip,
+    option_reduce
 )]
 
 mod adt;
