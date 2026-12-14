@@ -4,6 +4,7 @@ mod as_mut_slice;
 mod as_slice;
 mod clone;
 mod count;
+mod drop;
 mod empty;
 mod fold;
 mod is_empty;
