@@ -32,9 +32,9 @@ mod direct {
             let (mut a, mut b, mut c, mut d) = (a_seed, b_seed, c_seed, d_seed);
             let mut result = Results::default();
             let mut iter = IntoIterator::into_iter([
-                ItemDirect::new(&mut a), 
+                ItemDirect::new(&mut a),
                 ItemDirect::new(&mut b),
-                ItemDirect::new(&mut c), 
+                ItemDirect::new(&mut c),
                 ItemDirect::new(&mut d),
             ]);
 

@@ -28,9 +28,9 @@ mod direct {
             let (mut a, mut b, mut c, mut d) = (a_seed, b_seed, c_seed, d_seed);
             let mut result = Results::default();
             let iter = IntoIterator::into_iter([
-                ItemDirect::new(&mut a), 
+                ItemDirect::new(&mut a),
                 ItemDirect::new(&mut b),
-                ItemDirect::new(&mut c), 
+                ItemDirect::new(&mut c),
                 ItemDirect::new(&mut d),
             ]);
 
@@ -89,9 +89,9 @@ mod indirect {
             let (mut a, mut b, mut c, mut d) = (a_seed, b_seed, c_seed, d_seed);
             let mut result = Results::default();
             let iter = IntoIterator::into_iter([
-                ItemIndirect::new(&mut a), 
+                ItemIndirect::new(&mut a),
                 ItemIndirect::new(&mut b),
-                ItemIndirect::new(&mut c), 
+                ItemIndirect::new(&mut c),
                 ItemIndirect::new(&mut d),
             ]);
 
