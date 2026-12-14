@@ -7,6 +7,8 @@ use empa::abi;
 use futures::FutureExt;
 use risl::gpu;
 
+const NONE: u32 = u32::MAX;
+
 #[derive(Copy, Clone, abi::Sized, PartialEq, Default, Debug)]
 #[gpu]
 struct Results {
@@ -44,7 +46,7 @@ test_runner! {
 
         let stored = match option {
             Some(value) => value,
-            None => u32::MAX,
+            None => NONE,
         };
 
         unsafe {

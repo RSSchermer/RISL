@@ -7,6 +7,8 @@ use empa::abi;
 use futures::FutureExt;
 use risl::gpu;
 
+const NONE: u32 = u32::MAX;
+
 #[gpu]
 struct Value {
     a: u32,
@@ -48,7 +50,7 @@ test_runner! {
         let nested = unsafe { Some(Some(*A)).unwrap_unchecked() };
         let nested = match nested {
             Some(value) => value,
-            None => u32::MAX,
+            None => NONE,
         };
         let nested_none = unsafe { Some(None::<u32>).unwrap_unchecked() };
         let () = unsafe { Some(()).unwrap_unchecked() };
