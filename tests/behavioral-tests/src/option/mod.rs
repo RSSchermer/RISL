@@ -16,6 +16,7 @@ mod is_none_or;
 mod is_some;
 mod is_some_and;
 mod iter;
+mod iter_mut;
 mod map;
 mod map_or;
 mod map_or_default;
