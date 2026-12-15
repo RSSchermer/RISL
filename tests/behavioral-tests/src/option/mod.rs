@@ -11,6 +11,7 @@ mod get_or_insert_default;
 mod get_or_insert_with;
 mod insert;
 mod inspect;
+mod into_iter;
 mod is_none;
 mod is_none_or;
 mod is_some;
