@@ -24,6 +24,7 @@ mod map_or_default;
 mod map_or_else;
 mod ok_or;
 mod ok_or_else;
+mod option_flatten;
 mod or;
 mod or_else;
 mod reduce;

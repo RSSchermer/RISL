@@ -18,7 +18,8 @@
     range_into_bounds,
     result_option_map_or_default,
     option_zip,
-    option_reduce
+    option_reduce,
+    option_into_flat_iter
 )]
 
 mod adt;
