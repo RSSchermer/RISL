@@ -19,7 +19,9 @@
     result_option_map_or_default,
     option_zip,
     option_reduce,
-    option_into_flat_iter
+    option_into_flat_iter,
+    try_trait_v2,
+    try_trait_v2_yeet
 )]
 
 mod adt;
