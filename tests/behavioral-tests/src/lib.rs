@@ -21,7 +21,9 @@
     option_reduce,
     option_into_flat_iter,
     try_trait_v2,
-    try_trait_v2_yeet
+    try_trait_v2_yeet,
+    never_type,
+    unwrap_infallible
 )]
 
 mod adt;
