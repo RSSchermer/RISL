@@ -4,6 +4,8 @@ mod as_deref;
 mod as_deref_mut;
 mod as_mut;
 mod as_ref;
+mod cloned;
+mod copied;
 mod err;
 mod flatten;
 mod inspect;
