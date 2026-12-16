@@ -39,6 +39,7 @@ mod num;
 mod ops;
 mod option;
 mod range;
+mod result;
 mod slice;
 mod switch_int;
 mod unreachable_function_call;
