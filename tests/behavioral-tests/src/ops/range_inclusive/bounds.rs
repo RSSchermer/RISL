@@ -80,7 +80,15 @@ async fn run() -> Result<(), Box<dyn Error>> {
             ref_end_bound: 5,
         }
     );
-    assert_eq!(runner.run(3, 3, 1).await?.end_bound, EXCLUDED_MARKER);
+    assert_eq!(
+        runner.run(3, 3, 1).await?,
+        Results {
+            start_bound: 4,
+            end_bound: 3,
+            ref_start_bound: 3,
+            ref_end_bound: 3,
+        }
+    );
 
     Ok(())
 }

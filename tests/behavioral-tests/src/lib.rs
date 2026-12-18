@@ -16,6 +16,7 @@
     step_trait,
     exact_size_is_empty,
     new_range_api,
+    new_range_remainder,
     range_into_bounds,
     result_option_map_or_default,
     option_zip,

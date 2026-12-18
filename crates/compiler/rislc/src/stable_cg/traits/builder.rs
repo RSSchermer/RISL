@@ -1,10 +1,9 @@
-use std::assert_matches::assert_matches;
-use std::io;
 use std::io::Write;
 use std::ops::Deref;
 use std::path::Path;
+use std::{assert_matches, io};
 
-use rustc_public::abi::{FnAbi, Scalar, ValueAbi};
+use rustc_public::abi::{FnAbi, Scalar, ValueRepr};
 use rustc_public::mir::mono::Instance;
 use rustc_public::target::MachineSize;
 use rustc_public::ty::{Align, Span, VariantIdx};
@@ -154,7 +153,7 @@ pub trait BuilderMethods<'a>:
 
     fn from_immediate(&mut self, val: Self::Value) -> Self::Value;
     fn to_immediate(&mut self, val: Self::Value, layout: &TyAndLayout) -> Self::Value {
-        if let ValueAbi::Scalar(scalar) = layout.layout.abi {
+        if let ValueRepr::Scalar(scalar) = layout.layout.value_repr {
             self.to_immediate_scalar(val, scalar)
         } else {
             val
@@ -261,6 +260,9 @@ pub trait BuilderMethods<'a>:
             self.fptoui(x, dest_ty)
         }
     }
+
+    fn integer_min(&mut self, lhs: Self::Value, rhs: Self::Value) -> Self::Value;
+    fn integer_max(&mut self, lhs: Self::Value, rhs: Self::Value) -> Self::Value;
 
     fn icmp(&mut self, op: IntPredicate, lhs: Self::Value, rhs: Self::Value) -> Self::Value;
     fn fcmp(&mut self, op: RealPredicate, lhs: Self::Value, rhs: Self::Value) -> Self::Value;

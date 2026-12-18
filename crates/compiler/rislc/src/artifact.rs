@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use ar::{GnuBuilder, Header};
-use rustc_span::def_id::LocalModDefId;
+use rustc_span::def_id::LocalModId;
 use slir::Module;
 use slir::cfg::Cfg;
 use slir::rvsdg::Rvsdg;
@@ -21,7 +21,7 @@ pub const WGSL_IDENTIFIER: &'static str = "wgsl";
 pub const SMI_IDENTIFIER: &'static str = "smi";
 
 pub struct SlirArtifactBuilderConfig {
-    pub module_id: LocalModDefId,
+    pub module_id: LocalModId,
     pub include_cfg_structurized: bool,
     pub include_rvsdg_initial: bool,
     pub include_rvsdg_transformed: bool,

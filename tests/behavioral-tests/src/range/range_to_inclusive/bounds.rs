@@ -1,6 +1,7 @@
 #![cfg(feature = "test_range_range_to_inclusive_bounds")]
 
-use core::range::{Bound, RangeBounds, RangeToInclusive};
+use core::ops::{Bound, RangeBounds};
+use core::range::RangeToInclusive;
 use std::error::Error;
 
 use behavioral_tests_macros::test_runner;

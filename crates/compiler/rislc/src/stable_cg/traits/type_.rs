@@ -1,5 +1,6 @@
 use rustc_abi::{Float, Integer};
 use rustc_public::abi::{ArgAbi, FnAbi};
+use rustc_public::ty::VariantIdx;
 
 use super::{BackendTypes, MiscCodegenMethods};
 use crate::stable_cg::TyAndLayout;
@@ -61,6 +62,7 @@ pub trait DerivedTypeCodegenMethods: BaseTypeCodegenMethods + MiscCodegenMethods
             F32 => self.type_f32(),
             F64 => self.type_f64(),
             F128 => self.type_f128(),
+            F16B | X87F80 | PpcF128 => rustc_span::bug!("not supported by RISL"),
         }
     }
 }
@@ -68,6 +70,8 @@ pub trait DerivedTypeCodegenMethods: BaseTypeCodegenMethods + MiscCodegenMethods
 impl<T> DerivedTypeCodegenMethods for T where Self: BaseTypeCodegenMethods + MiscCodegenMethods {}
 
 pub trait LayoutTypeCodegenMethods: BackendTypes {
+    fn variant_layout(&self, layout: &TyAndLayout, variant_index: VariantIdx) -> TyAndLayout;
+
     /// The backend type used for a rust type when it's in memory,
     /// such as when it's stack-allocated or when it's being loaded or stored.
     fn backend_type(&self, layout: &TyAndLayout) -> Self::Type;

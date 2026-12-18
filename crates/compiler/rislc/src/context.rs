@@ -3,13 +3,37 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 
 use rustc_hash::FxHashMap;
+use rustc_hir::def::DefKind;
 use rustc_hir::{ItemId, Mod};
-use rustc_middle::ty::TyCtxt;
-use rustc_span::def_id::{CrateNum, DefId, LOCAL_CRATE, LocalDefId, LocalModDefId};
+use rustc_middle::ty::{EarlyBinder, TyCtxt, TypingEnv};
+use rustc_public::mir::Body;
+use rustc_public::mir::mono::Instance;
+use rustc_public::rustc_internal::{internal, stable};
+use rustc_span::def_id::{CrateNum, DefId, LOCAL_CRATE, LocalDefId, LocalModId};
 
 use crate::core_shim::{ShimDefLookup, is_core_shim_crate, resolve_shim_def_lookup};
 use crate::hir_ext::{ExtendedItem, HirExt, ModExt};
 use crate::hir_ext_build;
+
+pub fn instance_body(tcx: TyCtxt<'_>, instance: Instance) -> Option<Body> {
+    instance.body().or_else(|| {
+        let instance = internal(tcx, instance);
+        if !matches!(tcx.def_kind(instance.def_id()), DefKind::Ctor(..)) {
+            return None;
+        }
+
+        // Upstream constructors have mir_for_ctfe, but the public bridge checks for optimized_mir.
+        let body = tcx.instance_mir(instance.def).clone();
+        let body = instance.instantiate_mir_and_normalize_erasing_regions(
+            tcx,
+            TypingEnv::fully_monomorphized(),
+            EarlyBinder::bind(tcx, body),
+        );
+
+        // Constructor bodies only move their arguments into an aggregate; no constants to evaluate.
+        Some(stable(&body))
+    })
+}
 
 pub fn crate_slir_module_name(tcx: TyCtxt, crate_num: CrateNum) -> String {
     let crate_name = tcx.crate_name(crate_num);
@@ -86,10 +110,10 @@ impl<'tcx> RislContext<'tcx> {
 
     pub fn extended_module<'ext>(
         &'ext self,
-        id: LocalModDefId,
+        id: LocalModId,
     ) -> Option<(&'tcx Mod<'tcx>, &'ext ModExt)> {
         self.hir_ext.get_mod_ext(id).map(|ext| {
-            let (mod_, _, _) = self.tcx.hir_get_module(id);
+            let (mod_, _) = self.tcx.hir_get_module(id);
 
             (mod_, ext)
         })
@@ -98,9 +122,9 @@ impl<'tcx> RislContext<'tcx> {
     pub fn shader_module_name(&self, module_id: DefId) -> String {
         let crate_name = self.tcx().crate_name(module_id.krate);
         let extra = if module_id.is_local() {
-            self.tcx().sess.opts.cg.extra_filename.clone()
+            self.tcx().sess.opts.cg.extra_filename.as_str()
         } else {
-            self.tcx().extra_filename(module_id.krate).clone()
+            self.tcx().extra_filename(module_id.krate)
         };
 
         format!(
@@ -162,9 +186,9 @@ impl<'tcx> RislContext<'tcx> {
         let source = self.tcx.used_crate_source(dependency);
 
         if let Some(rlib) = &source.rlib {
-            rlib.0.clone()
+            rlib.clone()
         } else if let Some(rmeta) = &source.rmeta {
-            let rlib_path = rmeta.0.with_extension("rlib");
+            let rlib_path = rmeta.with_extension("rlib");
 
             if rlib_path.exists() {
                 rlib_path
@@ -173,7 +197,7 @@ impl<'tcx> RislContext<'tcx> {
                     "failed to find rlib for crate `{}` (found rmeta at `{:?}` but no rlib at \
                     `{:?}`)",
                     self.tcx.crate_name(dependency),
-                    rmeta.0,
+                    rmeta,
                     rlib_path
                 );
             }
@@ -183,5 +207,151 @@ impl<'tcx> RislContext<'tcx> {
                 self.tcx.crate_name(dependency)
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rustc_driver::{Callbacks, Compilation, compiler_entrypoint};
+    use rustc_interface::interface;
+    use rustc_middle::ty::{self, GenericArgs};
+    use rustc_public::rustc_internal::run;
+
+    use super::*;
+
+    struct TestCallbacks {
+        check: for<'tcx> fn(TyCtxt<'tcx>),
+        checked: bool,
+    }
+
+    impl Callbacks for TestCallbacks {
+        fn after_analysis<'tcx>(
+            &mut self,
+            _compiler: &interface::Compiler,
+            tcx: TyCtxt<'tcx>,
+        ) -> Compilation {
+            run(tcx, || (self.check)(tcx)).unwrap();
+            self.checked = true;
+            Compilation::Stop
+        }
+    }
+
+    #[test]
+    fn upstream_constructor_bodies_are_monomorphized() {
+        with_tcx(
+            r#"
+            pub fn option(value: u32) -> Option<u32> { Some(value) }
+            pub fn result(value: [u32; 3]) -> Result<(), [u32; 3]> { Err(value) }
+            pub fn tuple(value: u32) -> core::num::Wrapping<u32> { core::num::Wrapping(value) }
+            unsafe extern "C" { pub fn missing(); }
+            "#,
+            |tcx| {
+                let mut constructors = 0;
+                for item in tcx.hir_crate_items(()).free_items() {
+                    let def_id = item.owner_id.to_def_id();
+                    if tcx.def_kind(def_id) != DefKind::Fn {
+                        continue;
+                    }
+                    let instance = stable(ty::Instance::new_raw(def_id, GenericArgs::empty()));
+                    assert!(instance.body().is_some());
+                    assert!(instance_body(tcx, instance).is_some());
+
+                    let signature = tcx.fn_sig(def_id).instantiate_identity().skip_binder();
+                    let output = signature.output();
+                    let ty::Adt(adt, args) = output.kind() else {
+                        panic!("expected constructor return type");
+                    };
+                    let variant = adt
+                        .variants()
+                        .iter()
+                        .rev()
+                        .find(|variant| variant.ctor.is_some())
+                        .unwrap();
+                    let ctor = stable(ty::Instance::new_raw(variant.ctor.unwrap().1, args));
+                    assert!(ctor.body().is_none());
+
+                    let body = instance_body(tcx, ctor).expect("upstream constructor MIR");
+                    assert_eq!(body.locals()[0].ty, stable(output));
+                    assert_eq!(body.locals()[1].ty, stable(signature.inputs()[0]));
+                    constructors += 1;
+                }
+                assert_eq!(constructors, 3);
+
+                let missing = tcx.hir_crate_items(()).foreign_items().next().unwrap();
+                let instance = stable(ty::Instance::new_raw(
+                    missing.owner_id.to_def_id(),
+                    GenericArgs::empty(),
+                ));
+                assert!(instance.body().is_none());
+                assert!(instance_body(tcx, instance).is_none());
+            },
+        );
+    }
+
+    #[test]
+    fn pattern_type_fields_project_to_base() {
+        use rustc_public::ty::{RigidTy, TyKind};
+
+        use crate::stable_cg::TyAndLayout;
+
+        with_tcx(
+            "pub fn nonzero(value: core::num::NonZeroUsize) -> core::num::NonZeroUsize { value }",
+            |tcx| {
+                let item = tcx
+                    .hir_crate_items(())
+                    .free_items()
+                    .find(|item| tcx.def_kind(item.owner_id) == DefKind::Fn)
+                    .unwrap();
+                let output = tcx
+                    .fn_sig(item.owner_id.to_def_id())
+                    .instantiate_identity()
+                    .skip_binder()
+                    .output();
+                let nonzero = TyAndLayout::expect_from_ty(stable(output));
+                let mut pattern = nonzero;
+                while matches!(pattern.ty.kind(), TyKind::RigidTy(RigidTy::Adt(..))) {
+                    assert_eq!(pattern.layout.fields.count(), 1);
+                    pattern = pattern.field(0);
+                }
+                let TyKind::RigidTy(RigidTy::Pat(base, _)) = pattern.ty.kind() else {
+                    panic!("expected a pattern type inside NonZeroUsize");
+                };
+                assert_eq!(pattern.layout.fields.count(), 1);
+
+                let field = pattern.field(0);
+                let base_layout = base.layout().unwrap().shape();
+                assert_eq!(field.ty, base);
+                assert_eq!(field.layout.size, base_layout.size);
+                assert_eq!(field.layout.abi_align, base_layout.abi_align);
+                assert!(std::panic::catch_unwind(|| pattern.field(1)).is_err());
+            },
+        );
+    }
+
+    fn with_tcx(source: &str, check: for<'tcx> fn(TyCtxt<'tcx>)) {
+        let dir =
+            tempfile::tempdir_in(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../target")).unwrap();
+        let path = dir.path().join("test.rs");
+        std::fs::write(&path, source).unwrap();
+        let sysroot = std::process::Command::new("rustc")
+            .args(["--print", "sysroot"])
+            .output()
+            .unwrap();
+        assert!(sysroot.status.success());
+        let args = vec![
+            "rustc".into(),
+            path.to_str().unwrap().into(),
+            "--crate-type=lib".into(),
+            "--sysroot".into(),
+            String::from_utf8(sysroot.stdout).unwrap().trim().into(),
+            "--out-dir".into(),
+            dir.path().to_str().unwrap().into(),
+        ];
+        let mut callbacks = TestCallbacks {
+            check,
+            checked: false,
+        };
+        compiler_entrypoint(&args, &mut callbacks);
+        assert!(callbacks.checked);
     }
 }

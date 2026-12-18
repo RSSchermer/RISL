@@ -1,7 +1,7 @@
-use rustc_middle::bug;
 use rustc_public::CrateDef;
 use rustc_public::crate_def::Attribute;
 use rustc_public::ty::{RigidTy, Ty, TyKind};
+use rustc_span::bug;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum RislPrimitiveTy {

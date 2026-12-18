@@ -1,6 +1,7 @@
 #![cfg(feature = "test_range_range_inclusive_into_bounds")]
 
-use core::range::{IntoBounds, RangeInclusive};
+use core::ops::IntoBounds;
+use core::range::RangeInclusive;
 use std::error::Error;
 use std::ops::Bound;
 

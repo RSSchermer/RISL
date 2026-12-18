@@ -1,6 +1,7 @@
 #![cfg(feature = "test_range_range_into_bounds")]
 
-use core::range::{IntoBounds, Range};
+use core::ops::IntoBounds;
+use core::range::Range;
 use std::error::Error;
 use std::ops::Bound;
 

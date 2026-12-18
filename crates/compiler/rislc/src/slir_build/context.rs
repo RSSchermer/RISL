@@ -1,14 +1,13 @@
 use std::cell::RefCell;
 
 use rustc_hash::FxHashMap;
-use rustc_middle::bug;
 use rustc_public::abi::{
-    FieldsShape, FloatLength, FnAbi, IntegerLength, PassMode, Primitive, TagEncoding, ValueAbi,
+    FieldsShape, FloatLength, FnAbi, IntegerLength, PassMode, Primitive, TagEncoding, ValueRepr,
     VariantsShape,
 };
 use rustc_public::mir::alloc::{AllocId, GlobalAlloc};
 use rustc_public::mir::mono::{Instance, StaticDef};
-use rustc_public::rustc_internal::internal;
+use rustc_public::rustc_internal::{internal, stable};
 use rustc_public::target::MachineSize;
 use rustc_public::ty::{
     Align, Allocation, FnDef, GenericArgKind, GenericArgs, IntTy, RigidTy, Ty, TyKind, UintTy,
@@ -16,6 +15,7 @@ use rustc_public::ty::{
 };
 use rustc_public::{CrateDef, abi};
 use rustc_public_bridge::IndexedVal;
+use rustc_span::bug;
 
 use crate::context::RislContext;
 use crate::hir_ext::{
@@ -100,6 +100,11 @@ fn resource_binding_to_slir(resource_binding: &ResourceBinding) -> slir::Resourc
 
 fn tag_primitive_to_slir(primitive: &Primitive) -> slir::ty::EnumTagTy {
     match primitive {
+        Primitive::Bool => slir::ty::Int {
+            size: slir::ty::IntSize::I8,
+            signed: false,
+        }
+        .into(),
         Primitive::Int { length, signed } => slir::ty::Int {
             size: tag_length_to_slir(length),
             signed: *signed,
@@ -107,7 +112,7 @@ fn tag_primitive_to_slir(primitive: &Primitive) -> slir::ty::EnumTagTy {
         .into(),
         Primitive::Pointer(_) => slir::ty::EnumTagTy::Pointer,
         _ => bug!(
-            "expected enum tag to be an integer or pointer primitive, got {:?}",
+            "expected enum tag to be a boolean, integer or pointer primitive, got {:?}",
             primitive
         ),
     }
@@ -217,7 +222,7 @@ fn unpack_scalar_layout(layout: &TyAndLayout) -> TyAndLayout {
 }
 
 fn unpack_scalar_pair_layout(layout: &TyAndLayout) -> TyAndLayout {
-    if !matches!(layout.layout.abi, ValueAbi::ScalarPair(..)) {
+    if !matches!(layout.layout.value_repr, ValueRepr::ScalarPair { .. }) {
         bug!("expected scalar pair layout");
     }
 
@@ -323,23 +328,22 @@ impl<'a, 'tcx> CodegenContext<'a, 'tcx> {
 
         // Payload-bearing enums need explicit variants even when rustc uses a scalar niche.
         // Fieldless enums with scalar layouts can use the scalar registration below.
-        if let VariantsShape::Multiple { variants, .. } = &layout.layout.variants
-            && layout.requires_variant_representation()
-        {
-            return self.register_enum(variants, layout);
+        if layout.requires_variant_representation() {
+            return self.register_enum(layout);
         }
 
-        match layout.layout.abi.clone() {
-            ValueAbi::Scalar(scalar) => {
+        match layout.layout.value_repr.clone() {
+            ValueRepr::Scalar(scalar) => {
                 return self.resolve_scalar_ty(scalar, layout);
             }
-            ValueAbi::ScalarPair(s0, s1) => {
-                return self.register_scalar_pair_ty(s0, s1, layout);
+            ValueRepr::ScalarPair { a, b, .. } => {
+                return self.register_scalar_pair_ty(a, b, layout);
             }
-            ValueAbi::Vector { element, count } => {
+            ValueRepr::Vector { element, count } => {
                 return self.register_vector_ty(element, count, layout);
             }
-            _ => {}
+            ValueRepr::ScalableVector { .. } => bug!("not supported by RISL"),
+            ValueRepr::Aggregate { .. } => {}
         }
 
         match layout.layout.fields {
@@ -476,7 +480,10 @@ impl<'a, 'tcx> CodegenContext<'a, 'tcx> {
             return None;
         };
 
-        if !tcx.is_diagnostic_item(rustc_span::sym::ArrayIntoIter, internal(tcx, def.def_id())) {
+        if !tcx.is_diagnostic_item(
+            rustc_span::Symbol::intern("ArrayIntoIter"),
+            internal(tcx, def.def_id()),
+        ) {
             return None;
         }
 
@@ -711,7 +718,7 @@ impl<'a, 'tcx> CodegenContext<'a, 'tcx> {
                 let io_binding = field_defs
                     .as_ref()
                     .and_then(|defs| defs.get(i))
-                    .and_then(|def| internal(self.rcx.tcx(), def.def).as_local())
+                    .and_then(|def| internal(self.rcx.tcx(), def.def_id()).as_local())
                     .and_then(|id| self.rcx.hir_ext().field_ext.get(&id))
                     .and_then(|ext| ext.shader_io_binding)
                     .map(shader_io_binding_to_slir);
@@ -738,16 +745,12 @@ impl<'a, 'tcx> CodegenContext<'a, 'tcx> {
         ty
     }
 
-    fn register_enum(
-        &self,
-        variant_shapes: &[abi::LayoutShape],
-        layout: &TyAndLayout,
-    ) -> slir::ty::Type {
+    fn register_enum(&self, layout: &TyAndLayout) -> slir::ty::Type {
         let VariantsShape::Multiple {
             tag,
             tag_encoding,
             tag_field,
-            ..
+            variants,
         } = &layout.layout.variants
         else {
             bug!(
@@ -761,21 +764,18 @@ impl<'a, 'tcx> CodegenContext<'a, 'tcx> {
             _ => bug!("expected enum ADT definition"),
         };
 
-        let mut variants = variant_shapes
-            .iter()
-            .enumerate()
-            .map(|(i, shape)| {
-                let variant_layout = TyAndLayout {
-                    ty: layout.ty,
-                    layout: shape.clone(),
-                };
+        let mut variants = (0..variants.len())
+            .map(|i| {
+                let variant_index = VariantIdx::to_val(i);
+                let variant_layout = self.variant_layout(layout, variant_index);
+                let shape = &variant_layout.layout;
 
                 let FieldsShape::Arbitrary { offsets, .. } = &shape.fields else {
                     bug!("enum variant should have an arbitrary field shape")
                 };
 
                 let ty = self.register_struct(shape, offsets, &variant_layout);
-                let discriminant = adt_def.discriminant_for_variant(VariantIdx::to_val(i)).val;
+                let discriminant = adt_def.discriminant_for_variant(variant_index).val;
 
                 slir::ty::EnumVariant { ty, discriminant }
             })
@@ -795,7 +795,7 @@ impl<'a, 'tcx> CodegenContext<'a, 'tcx> {
         };
         let discr_ty = rigid_ty.discriminant_ty();
         let discr_layout = discr_ty.layout().unwrap().shape();
-        let ValueAbi::Scalar(discr_scalar) = discr_layout.abi else {
+        let ValueRepr::Scalar(discr_scalar) = discr_layout.value_repr else {
             bug!("expected scalar for discriminant type")
         };
         let mut discriminant_ty = *tag_primitive_to_slir(&discr_scalar.primitive()).expect_int();
@@ -973,7 +973,7 @@ impl<'a, 'tcx> PreDefineCodegenMethods for CodegenContext<'a, 'tcx> {
                     });
                 }
                 PassMode::Pair(..) => {
-                    let ValueAbi::ScalarPair(a, b) = arg.layout.shape().abi else {
+                    let ValueRepr::ScalarPair { a, b, .. } = arg.layout.shape().value_repr else {
                         bug!("value ABI does not match pass-mode")
                     };
 
@@ -1009,6 +1009,9 @@ impl<'a, 'tcx> PreDefineCodegenMethods for CodegenContext<'a, 'tcx> {
                             .register(slir::ty::TypeKind::Ptr(ty)),
                         shader_io_binding: binding.map(shader_io_binding_to_slir),
                     });
+                }
+                PassMode::IndirectUnsized { .. } => {
+                    bug!("unsized arguments are not supported by RISL")
                 }
                 PassMode::Cast { .. } => bug!("not supported by RISL"),
             }
@@ -1310,6 +1313,30 @@ impl<'a, 'tcx> ConstCodegenMethods for CodegenContext<'a, 'tcx> {
 }
 
 impl<'a, 'tcx> LayoutTypeCodegenMethods for CodegenContext<'a, 'tcx> {
+    fn variant_layout(&self, layout: &TyAndLayout, variant_index: VariantIdx) -> TyAndLayout {
+        match layout.layout.variants {
+            VariantsShape::Single { index } if index == variant_index => layout.clone(),
+            VariantsShape::Multiple { .. } => {
+                let tcx = self.rcx.tcx();
+                let parent = internal(
+                    tcx,
+                    layout
+                        .ty
+                        .layout()
+                        .expect("type should have valid layout during codegen"),
+                );
+                let variant =
+                    rustc_abi::LayoutData::for_variant(&parent, internal(tcx, variant_index));
+
+                TyAndLayout {
+                    ty: layout.ty,
+                    layout: stable(&variant),
+                }
+            }
+            _ => bug!("invalid variant"),
+        }
+    }
+
     fn backend_type(&self, layout: &TyAndLayout) -> Self::Type {
         self.ty_and_layout_resolve(layout).into()
     }
@@ -1335,15 +1362,16 @@ impl<'a, 'tcx> LayoutTypeCodegenMethods for CodegenContext<'a, 'tcx> {
     }
 
     fn is_backend_immediate(&self, layout: &TyAndLayout) -> bool {
-        match layout.layout.abi {
-            ValueAbi::Scalar(_) | ValueAbi::Vector { .. } => true,
-            ValueAbi::ScalarPair(..) => false,
-            ValueAbi::Aggregate { .. } => layout.is_zst(),
+        match layout.layout.value_repr {
+            ValueRepr::Scalar(_) | ValueRepr::Vector { .. } => true,
+            ValueRepr::ScalarPair { .. } => false,
+            ValueRepr::Aggregate { .. } => layout.is_zst(),
+            ValueRepr::ScalableVector { .. } => bug!("not supported by RISL"),
         }
     }
 
     fn is_backend_scalar_pair(&self, layout: &TyAndLayout) -> bool {
-        matches!(layout.layout.abi, ValueAbi::ScalarPair(..))
+        matches!(layout.layout.value_repr, ValueRepr::ScalarPair { .. })
     }
 
     fn scalar_pair_element_backend_type(
@@ -1357,6 +1385,10 @@ impl<'a, 'tcx> LayoutTypeCodegenMethods for CodegenContext<'a, 'tcx> {
 }
 
 impl<'a, 'tcx> MiscCodegenMethods for CodegenContext<'a, 'tcx> {
+    fn instance_body(&self, instance: Instance) -> Option<rustc_public::mir::Body> {
+        crate::context::instance_body(self.rcx.tcx(), instance)
+    }
+
     fn get_fn(&self, instance: &Instance) -> Self::Function {
         let instance = self
             .rcx

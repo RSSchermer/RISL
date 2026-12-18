@@ -31,12 +31,23 @@ fn argument(
     args: &[LocalBinding],
     index: usize,
 ) -> Option<Value> {
-    let offset = usize::from(matches!(abi.ret.mode, PassMode::Indirect { .. }))
+    let ret_offset = match abi.ret.mode {
+        PassMode::Indirect { .. } => 1,
+        PassMode::IndirectUnsized { .. } => {
+            unreachable!("unsized returns are not supported by RISL")
+        }
+        _ => 0,
+    };
+
+    let offset = ret_offset
         + abi.args[..index]
             .iter()
             .map(|arg| match arg.mode {
                 PassMode::Ignore => 0,
                 PassMode::Pair(..) => 2,
+                PassMode::IndirectUnsized { .. } => {
+                    unreachable!("unsized arguments are not supported by RISL")
+                }
                 _ => 1,
             })
             .sum::<usize>();
@@ -69,6 +80,9 @@ fn argument(
 
             Some(result.into())
         }
+        PassMode::IndirectUnsized { .. } => {
+            unreachable!("unsized arguments are not supported by RISL")
+        }
         PassMode::Cast { .. } => unreachable!("not supported by RISL"),
     }
 }
@@ -88,6 +102,9 @@ fn return_value(
             Terminator::return_void()
         }
         PassMode::Direct(_) | PassMode::Pair(..) => Terminator::return_value(value.unwrap()),
+        PassMode::IndirectUnsized { .. } => {
+            unreachable!("unsized returns are not supported by RISL")
+        }
         PassMode::Cast { .. } => unreachable!("not supported by RISL"),
     };
 

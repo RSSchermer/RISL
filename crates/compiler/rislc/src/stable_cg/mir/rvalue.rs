@@ -1,10 +1,10 @@
 use arrayvec::ArrayVec;
-use rustc_middle::bug;
-use rustc_public::abi::ValueAbi;
+use rustc_public::abi::ValueRepr;
 use rustc_public::mir::{AggregateKind, CastKind, PointerCoercion, Rvalue};
 use rustc_public::ty::{Region, RegionKind, RigidTy, Ty, TyKind, VariantIdx};
 use rustc_public::{abi, mir};
 use rustc_public_bridge::IndexedVal;
+use rustc_span::bug;
 use tracing::{debug, instrument, trace};
 
 use super::operand::{OperandRef, OperandValue};
@@ -265,7 +265,7 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
         rvalue: &mir::Rvalue,
     ) {
         match rvalue {
-            mir::Rvalue::Use(operand) => {
+            mir::Rvalue::Use(operand, _) => {
                 let cg_operand = self.codegen_operand(bx, operand);
                 // FIXME: consider not copying constants through stack. (Fixable by codegen'ing
                 // constants into `OperandValue::Ref`; why don’t we do that yet if we don’t?)
@@ -411,6 +411,7 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
                 bug!("pointer casting is not supported by RISL")
             }
             (Int { signed, .. }, Int { .. }) => bx.intcast(imm, to_backend_ty, *signed),
+            (Bool, Int { .. }) => bx.intcast(imm, to_backend_ty, false),
             (Float { .. }, Float { .. }) => {
                 let src_size = bx.float_width(from_backend_ty);
                 let dst_size = bx.float_width(to_backend_ty);
@@ -464,6 +465,7 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
                     | mir::CastKind::PointerExposeAddress
                     | mir::CastKind::PointerWithExposedProvenance
                     | mir::CastKind::Transmute
+                    | mir::CastKind::BoxDerefTransmute
                     | mir::CastKind::Subtype
                     | mir::CastKind::PointerCoercion(PointerCoercion::ReifyFnPointer(_))
                     | mir::CastKind::PointerCoercion(PointerCoercion::ClosureFnPointer(_))
@@ -647,7 +649,7 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
                 }
             }
 
-            mir::Rvalue::Use(operand) => self.codegen_operand(bx, operand),
+            mir::Rvalue::Use(operand, _) => self.codegen_operand(bx, operand),
             mir::Rvalue::Repeat(..) => bug!("{rvalue:?} in codegen_rvalue_operand"),
             mir::Rvalue::Aggregate(kind, fields) => {
                 let ty = rvalue.ty(self.mir.locals()).unwrap();
@@ -706,19 +708,7 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
 
                 OperandRef { val, layout }
             }
-            mir::Rvalue::NullaryOp(
-                mir::NullOp::RuntimeChecks(mir::RuntimeChecks::OverflowChecks),
-                ..,
-            ) => {
-                // RISL always disables overflow checks for GPU code.
-                OperandRef {
-                    val: OperandValue::Immediate(bx.cx().const_bool(false)),
-                    layout: TyAndLayout::expect_from_ty(Ty::bool_ty()),
-                }
-            }
-            mir::Rvalue::ThreadLocalRef(..)
-            | mir::Rvalue::ShallowInitBox(..)
-            | mir::Rvalue::NullaryOp(..) => {
+            mir::Rvalue::ThreadLocalRef(..) | mir::Rvalue::Reborrow(..) => {
                 bug!("not supported by RISL")
             }
         }
@@ -1013,20 +1003,20 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
         } else if self.cx.is_backend_immediate(layout) {
             assert!(!self.cx.is_backend_scalar_pair(layout));
 
-            OperandValueKind::Immediate(match layout.layout.abi.clone() {
-                ValueAbi::Scalar(s) => s,
-                ValueAbi::Vector { element, .. } => element,
+            OperandValueKind::Immediate(match layout.layout.value_repr.clone() {
+                ValueRepr::Scalar(s) => s,
+                ValueRepr::Vector { element, .. } => element,
                 x => bug!("Couldn't translate {x:?} as backend immediate"),
             })
         } else if self.cx.is_backend_scalar_pair(layout) {
-            let ValueAbi::ScalarPair(s1, s2) = layout.layout.abi else {
+            let ValueRepr::ScalarPair { a, b, .. } = layout.layout.value_repr else {
                 bug!(
                     "Couldn't translate {:?} as backend scalar pair",
-                    layout.layout.abi,
+                    layout.layout.value_repr,
                 );
             };
 
-            OperandValueKind::Pair(s1, s2)
+            OperandValueKind::Pair(a, b)
         } else {
             OperandValueKind::Ref
         }

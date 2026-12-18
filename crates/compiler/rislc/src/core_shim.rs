@@ -4,6 +4,7 @@ use std::mem;
 use std::sync::RwLock;
 
 use ar::Archive;
+use rustc_attr_ir::Attribute;
 use rustc_hash::FxHashMap;
 use rustc_hir::def_id::{CrateNum, DefId, DefIndex, LOCAL_CRATE};
 use rustc_middle::ty::TyCtxt;
@@ -107,10 +108,19 @@ impl ShimDefLookup {
     }
 }
 
+fn is_core_shim_crate_attribute(attr: &Attribute) -> bool {
+    matches!(
+        attr,
+        Attribute::Tool { item, .. }
+            if item.path.segments.as_ref()
+                == &[Symbol::intern("rislc"), Symbol::intern("core_shim_crate")]
+    )
+}
+
 pub fn is_core_shim_crate(tcx: TyCtxt) -> bool {
-    tcx.hir_krate_attrs().iter().any(|attr| {
-        attr.path_matches(&[Symbol::intern("rislc"), Symbol::intern("core_shim_crate")])
-    })
+    tcx.hir_krate_attrs()
+        .iter()
+        .any(is_core_shim_crate_attribute)
 }
 
 pub fn resolve_shim_def_lookup(rcx: &RislContext) -> ShimDefLookup {
@@ -123,9 +133,7 @@ pub fn resolve_shim_def_lookup(rcx: &RislContext) -> ShimDefLookup {
             .tcx()
             .get_all_attrs(crate_num.as_def_id())
             .iter()
-            .any(|attr| {
-                attr.path_matches(&[Symbol::intern("rislc"), Symbol::intern("core_shim_crate")])
-            });
+            .any(is_core_shim_crate_attribute);
 
         if is_shim_crate {
             return load_shim_def_lookup(rcx, crate_num);

@@ -1,6 +1,7 @@
 #![cfg(feature = "test_range_range_to_into_bounds")]
 
-use core::range::{Bound, IntoBounds, RangeTo};
+use core::ops::{Bound, IntoBounds};
+use core::range::RangeTo;
 use std::error::Error;
 
 use behavioral_tests_macros::test_runner;

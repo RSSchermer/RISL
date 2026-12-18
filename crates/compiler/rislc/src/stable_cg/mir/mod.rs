@@ -3,11 +3,11 @@ use std::{io, iter};
 
 use bit_set::BitSet;
 use bit_vec::BitVec;
-use rustc_middle::bug;
 use rustc_public::abi::{FnAbi, PassMode};
 use rustc_public::mir::mono::Instance;
 use rustc_public::mir::{BasicBlockIdx, Body, Local, LocalDecl};
 use rustc_public::ty::{RigidTy, TyKind};
+use rustc_span::bug;
 use smallvec::SmallVec;
 use tracing::debug;
 
@@ -128,7 +128,7 @@ impl<V: CodegenObject> fmt::Debug for LocalRef<V> {
 pub fn codegen_mir<'a, Bx: BuilderMethods<'a>>(cx: &'a Bx::CodegenCx, instance: Instance) {
     let llfn = cx.get_fn(&instance);
 
-    let mir = if let Some(body) = instance.body() {
+    let mir = if let Some(body) = cx.instance_body(instance) {
         body
     } else {
         return;
@@ -256,7 +256,15 @@ fn arg_local_refs<'a, Bx: BuilderMethods<'a>>(
     let mir = &fx.mir;
 
     let mut idx = 0;
-    let mut llarg_idx = matches!(fx.fn_abi.ret.mode, PassMode::Indirect { .. }) as usize;
+
+    let mut llarg_idx = match fx.fn_abi.ret.mode {
+        PassMode::Indirect { .. } => 1,
+        PassMode::IndirectUnsized { .. } => {
+            bug!("unsized returns are not supported by RISL")
+        }
+        _ => 0,
+    };
+
     let mut num_untupled = None;
 
     let args = mir
@@ -359,6 +367,9 @@ fn arg_local_refs<'a, Bx: BuilderMethods<'a>>(
             }
 
             match arg.mode {
+                PassMode::IndirectUnsized { .. } => {
+                    bug!("unsized arguments are not supported by RISL")
+                }
                 // Unsized indirect qrguments
                 PassMode::Indirect { .. } if arg.layout.shape().is_unsized() => {
                     // As the storage for the indirect argument lives during

@@ -3,8 +3,8 @@ use std::process::{Command, ExitCode};
 
 use anyhow::Context;
 
-const EXPECTED_COMMIT_HASH: &str = "f5209000832c9d3bc29c91f4daef4ca9f28dc797";
-const EXPECTED_COMMIT_DATE: &str = "2025-12-12";
+const EXPECTED_COMMIT_HASH: &str = "09a4ad6b65feb4e363c5625faf96a1e53db026b5";
+const EXPECTED_COMMIT_DATE: &str = "2026-12-17";
 
 fn setup_instructions() -> String {
     format!("\

@@ -1,6 +1,6 @@
-use rustc_middle::bug;
 use rustc_public::mir;
 use rustc_public::mir::NonDivergingIntrinsic;
+use rustc_span::bug;
 use tracing::instrument;
 
 use super::{FunctionCx, LocalRef};
@@ -105,7 +105,7 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
             }
             mir::StatementKind::Coverage { .. }
             | mir::StatementKind::FakeRead(..)
-            | mir::StatementKind::Retag { .. }
+            | mir::StatementKind::StorageAlloc(..)
             | mir::StatementKind::AscribeUserType { .. }
             | mir::StatementKind::ConstEvalCounter
             | mir::StatementKind::PlaceMention(..)

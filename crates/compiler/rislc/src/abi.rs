@@ -1,5 +1,5 @@
 use rustc_abi::{
-    AbiAlign, Align, BackendRepr, FieldsShape, LayoutData, Size, VariantIdx, Variants,
+    Align, BackendRepr, FieldIdx, FieldsShape, LayoutData, Size, VariantIdx, Variants,
 };
 use rustc_hir::definitions::DefPath;
 use rustc_index::Idx;
@@ -8,7 +8,7 @@ use rustc_middle::ty;
 use rustc_middle::ty::layout::{LayoutError, TyAndLayout};
 use rustc_middle::ty::{Ty, TyCtxt, TyKind};
 use rustc_middle::util::Providers;
-use rustc_target::callconv::{ArgAbi, ArgAttributes, FnAbi, PassMode};
+use rustc_target::callconv::{ArgAbi, ArgAttributes, FnAbi, IndirectMode, PassMode};
 
 fn is_scalar_enum(layout: &TyAndLayout<'_>) -> bool {
     matches!(layout.backend_repr, BackendRepr::Scalar(_))
@@ -45,8 +45,8 @@ pub fn provide(providers: &mut Providers) {
             {
                 arg.mode = PassMode::Indirect {
                     attrs: ArgAttributes::new(),
-                    meta_attrs: None,
-                    on_stack: false,
+                    address_space: None,
+                    mode: IndirectMode::Pointer,
                 };
             }
 
@@ -63,17 +63,25 @@ pub fn provide(providers: &mut Providers) {
         })
     }
 
-    providers.fn_abi_of_fn_ptr = |tcx, query| {
-        let result = (rustc_interface::DEFAULT_QUERY_PROVIDERS.fn_abi_of_fn_ptr)(tcx, query);
+    providers.queries.fn_abi_of_fn_ptr = |tcx, query| {
+        let result = (rustc_interface::DEFAULT_QUERY_PROVIDERS
+            .queries
+            .fn_abi_of_fn_ptr)(tcx, query);
 
         Ok(adjust_fn_abi(tcx, result?))
     };
 
-    providers.fn_abi_of_instance = |tcx, query| {
-        let result = (rustc_interface::DEFAULT_QUERY_PROVIDERS.fn_abi_of_instance)(tcx, query);
+    // Both paths use the base provider: attribute deduction reruns native ABI sanity checks,
+    // which do not apply to RISL's adjusted calling conventions.
+    providers.queries.fn_abi_of_instance_no_deduced_attrs = |tcx, query| {
+        let result = (rustc_interface::DEFAULT_QUERY_PROVIDERS
+            .queries
+            .fn_abi_of_instance_no_deduced_attrs)(tcx, query);
 
         Ok(adjust_fn_abi(tcx, result?))
     };
+    providers.queries.fn_abi_of_instance_raw =
+        providers.queries.fn_abi_of_instance_no_deduced_attrs;
 
     fn is_slice_iter_def(tcx: TyCtxt, def_path: DefPath) -> bool {
         let crate_sym = tcx.crate_name(def_path.krate);
@@ -119,9 +127,11 @@ pub fn provide(providers: &mut Providers) {
         } = query;
 
         if let TyKind::Adt(def, generic_args) = ty.kind() {
-            if tcx.is_diagnostic_item(rustc_span::sym::ArrayIntoIter, def.def_id()) {
+            if tcx.is_diagnostic_item(rustc_span::Symbol::intern("ArrayIntoIter"), def.def_id()) {
                 let Some(count) = generic_args.const_at(1).try_to_target_usize(tcx) else {
-                    return (rustc_interface::DEFAULT_QUERY_PROVIDERS.layout_of)(tcx, query);
+                    return (rustc_interface::DEFAULT_QUERY_PROVIDERS.queries.layout_of)(
+                        tcx, query,
+                    );
                 };
 
                 if count > u32::MAX as u64 {
@@ -131,8 +141,8 @@ pub fn provide(providers: &mut Providers) {
 
                 let array_ty = Ty::new_array(tcx, generic_args.type_at(0), count);
                 let array = tcx.layout_of(typing_env.as_query_input(array_ty))?;
-                let align = array.align.abi.max(Align::EIGHT);
-                let data_offset = Size::from_bytes(16).align_to(array.align.abi);
+                let align = array.align.max(Align::EIGHT);
+                let data_offset = Size::from_bytes(16).align_to(array.align);
                 let size = (data_offset + array.size)
                     .max(Size::from_bytes(24))
                     .align_to(align);
@@ -143,7 +153,11 @@ pub fn provide(providers: &mut Providers) {
                             Size::from_bytes(8),
                             data_offset,
                         ]),
-                        memory_index: rustc_index::IndexVec::from_raw(vec![0, 1, 2]),
+                        in_memory_order: rustc_index::IndexVec::from_raw(vec![
+                            FieldIdx::new(0),
+                            FieldIdx::new(1),
+                            FieldIdx::new(2),
+                        ]),
                     },
                     variants: Variants::Single {
                         index: VariantIdx::new(0),
@@ -151,7 +165,8 @@ pub fn provide(providers: &mut Providers) {
                     backend_repr: BackendRepr::Memory { sized: true },
                     largest_niche: None,
                     uninhabited: false,
-                    align: AbiAlign::new(align),
+                    trivial_abi: false,
+                    align,
                     size,
                     max_repr_align: None,
                     unadjusted_abi_align: align,
@@ -171,7 +186,11 @@ pub fn provide(providers: &mut Providers) {
                             Size::from_bytes(16),
                             Size::from_bytes(20),
                         ]),
-                        memory_index: rustc_index::IndexVec::from_raw(vec![0u32, 1u32, 2u32]),
+                        in_memory_order: rustc_index::IndexVec::from_raw(vec![
+                            FieldIdx::new(0),
+                            FieldIdx::new(1),
+                            FieldIdx::new(2),
+                        ]),
                     },
                     variants: Variants::Single {
                         index: VariantIdx::new(0),
@@ -179,7 +198,8 @@ pub fn provide(providers: &mut Providers) {
                     backend_repr: BackendRepr::Memory { sized: true },
                     largest_niche: None,
                     uninhabited: false,
-                    align: AbiAlign::new(Align::EIGHT),
+                    trivial_abi: false,
+                    align: Align::EIGHT,
                     size: Size::from_bytes(24),
                     max_repr_align: None,
                     unadjusted_abi_align: Align::EIGHT,
@@ -191,7 +211,7 @@ pub fn provide(providers: &mut Providers) {
             }
         }
 
-        let mut layout = (rustc_interface::DEFAULT_QUERY_PROVIDERS.layout_of)(tcx, query)?;
+        let mut layout = (rustc_interface::DEFAULT_QUERY_PROVIDERS.queries.layout_of)(tcx, query)?;
 
         // SLIR keeps payload-bearing enums explicit, even when rustc can encode them in a scalar
         // niche. Do not let enclosing structs and tuples inherit that scalar representation.
@@ -199,7 +219,7 @@ pub fn provide(providers: &mut Providers) {
             && !is_scalar_enum(&layout)
             && matches!(
                 layout.backend_repr,
-                BackendRepr::Scalar(_) | BackendRepr::ScalarPair(..)
+                BackendRepr::Scalar(_) | BackendRepr::ScalarPair { .. }
             )
         {
             let mut data = layout.layout.0.0.clone();
@@ -210,5 +230,5 @@ pub fn provide(providers: &mut Providers) {
         Ok(layout)
     }
 
-    providers.layout_of = layout_of;
+    providers.queries.layout_of = layout_of;
 }

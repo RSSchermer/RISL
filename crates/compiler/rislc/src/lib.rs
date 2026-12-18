@@ -11,11 +11,11 @@
 extern crate core;
 extern crate rustc_abi;
 extern crate rustc_ast;
+extern crate rustc_attr_ir;
 extern crate rustc_codegen_ssa;
 extern crate rustc_data_structures;
 extern crate rustc_driver;
 extern crate rustc_errors;
-extern crate rustc_fluent_macro;
 extern crate rustc_hir;
 extern crate rustc_index;
 extern crate rustc_interface;
@@ -27,7 +27,9 @@ extern crate rustc_public;
 extern crate rustc_public_bridge;
 extern crate rustc_session;
 extern crate rustc_span;
+extern crate rustc_structures;
 extern crate rustc_target;
+extern crate thin_vec;
 
 mod abi;
 mod artifact;
@@ -44,14 +46,11 @@ mod slir_build;
 mod stable_cg;
 mod task_execution;
 
-use std::process;
 use std::process::ExitCode;
 
 use rustc_driver::{args, catch_with_exit_code, init_rustc_env_logger};
 use rustc_session::EarlyDiagCtxt;
-use rustc_session::config::ErrorOutputType;
-
-rustc_fluent_macro::fluent_messages! { "../messages.ftl" }
+use rustc_session::output::ErrorOutputType;
 
 pub fn run() -> ExitCode {
     // SAFETY: connect to inherited jobserver descriptors before initializing rustc.
@@ -62,9 +61,7 @@ pub fn run() -> ExitCode {
 
     let args = args::raw_args(&early_dcx).into_iter().skip(1).collect();
 
-    let exit_code = catch_with_exit_code(|| {
+    catch_with_exit_code(|| {
         compiler::run(args, &ecx);
-    });
-
-    process::exit(exit_code)
+    })
 }

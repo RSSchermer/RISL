@@ -6,19 +6,20 @@ use std::path::{Path, PathBuf};
 use std::{env, fs, io};
 
 use ar::{Archive, GnuBuilder, Header};
-use rustc_driver::{Callbacks, Compilation, run_compiler};
+use rustc_driver::{Callbacks, Compilation, compiler_entrypoint};
 use rustc_hash::FxHashMap;
 use rustc_interface::interface::Compiler;
 use rustc_interface::{Config, interface};
 use rustc_metadata::METADATA_FILENAME;
 use rustc_metadata::fs::encode_and_write_metadata;
-use rustc_middle::bug;
 use rustc_middle::ty::TyCtxt;
 use rustc_session::EarlyDiagCtxt;
-use rustc_session::config::{CrateType, DebugInfo, ErrorOutputType, OutFileName};
-use rustc_session::output::out_filename;
+use rustc_session::config::{DebugInfo, OutFileName};
+use rustc_session::output::{ErrorOutputType, out_filename};
 use rustc_session::search_paths::{PathKind, SearchPath};
+use rustc_span::bug;
 use rustc_span::def_id::{CrateNum, LOCAL_CRATE};
+use rustc_structures::CrateType;
 
 use crate::codegen::codegen_shader_modules;
 use crate::context::RislContext;
@@ -95,18 +96,18 @@ pub fn run(args: Vec<String>, ecx: &ExecutionContext) {
         adjust_extern_args(&mut risl_args);
 
         // Run the first "RISL" pass
-        run_compiler(&risl_args, &mut RislPassCallbacks { ecx });
+        compiler_entrypoint(&risl_args, &mut RislPassCallbacks { ecx });
     }
 
     // TODO: we don't want to run the second pass if there were errors in the first pass.
-    // `run_compiler` has no return value, but there has to be an elegant way to check for errors?
+    // `compiler_entrypoint` has no return value, but there has to be an elegant way to check for errors?
 
     let mut rust_pass_callbacks = RustPassCallbacks {
         share_proc_macro_lib: None,
     };
 
     // Run the second "regular Rust" pass.
-    run_compiler(&args, &mut rust_pass_callbacks);
+    compiler_entrypoint(&args, &mut rust_pass_callbacks);
 
     if let Some(share_proc_macro_lib) = rust_pass_callbacks.share_proc_macro_lib {
         if let Err(_) = share_proc_macro_lib.apply() {
@@ -312,7 +313,10 @@ impl Callbacks for RislPassCallbacks<'_> {
             if search_path.kind == PathKind::Dependency {
                 let dir = risl_dir(&search_path.dir);
 
-                adjusted_search_paths.push(SearchPath::new(PathKind::Dependency, dir));
+                adjusted_search_paths.push(SearchPath {
+                    kind: PathKind::Dependency,
+                    dir: dir.into(),
+                });
             }
 
             adjusted_search_paths.push(search_path.clone());
@@ -497,7 +501,10 @@ fn create_rlib(
 
     let mut builder = GnuBuilder::new(out_file, headers);
 
-    let metadata = encode_and_write_metadata(tcx);
+    let metadata = match encode_and_write_metadata(tcx) {
+        Ok(metadata) => metadata,
+        Err(guar) => guar.raise_fatal(),
+    };
     let raw_metadata = metadata.full();
 
     builder

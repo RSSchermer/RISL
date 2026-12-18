@@ -1,9 +1,9 @@
-use rustc_middle::bug;
-use rustc_public::abi::{ArgAbi, FnAbi, PassMode, ValueAbi};
+use rustc_public::abi::{ArgAbi, FnAbi, PassMode, ValueRepr};
 use rustc_public::mir::mono::{Instance, InstanceKind};
 use rustc_public::mir::{BasicBlockIdx, SwitchTargets, TerminatorKind};
 use rustc_public::ty::{Abi, IntrinsicDef, RigidTy, Ty, TyKind};
 use rustc_public::{CrateDef, mir};
+use rustc_span::bug;
 use smallvec::SmallVec;
 use tracing::debug;
 
@@ -176,6 +176,9 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
                 }
             }
 
+            PassMode::IndirectUnsized { .. } => {
+                bug!("unsized returns are not supported by RISL")
+            }
             PassMode::Cast { .. } => bug!("not supported by RISL"),
         };
 
@@ -236,15 +239,12 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
     fn codegen_call_terminator(
         &mut self,
         bx: &mut Bx,
-        terminator: &mir::Terminator,
         func: &mir::Operand,
         args: &[mir::Operand],
         destination: &mir::Place,
         target: Option<mir::BasicBlockIdx>,
         mergeable_succ: bool,
     ) -> MergingSucc {
-        let span = terminator.span;
-
         // Create the callee. This is a fn ptr or zero-sized and hence a kind of scalar.
         let callee = self.codegen_operand(bx, func);
 
@@ -392,6 +392,37 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
                 target.expect("typed_swap_nonoverlapping must return"),
                 mergeable_succ,
             );
+        }
+
+        let is_integer_min = def.name().ends_with("::integer_min");
+        if is_integer_min || def.name().ends_with("::integer_max") {
+            match fn_abi.ret.ty.kind() {
+                TyKind::RigidTy(RigidTy::Int(_) | RigidTy::Uint(_)) => {}
+                _ => bug!("integer min/max requires integer operands"),
+            }
+
+            let lhs = self.codegen_operand(bx, &args[0]).immediate();
+            let rhs = self.codegen_operand(bx, &args[1]).immediate();
+
+            let value = if is_integer_min {
+                bx.integer_min(lhs, rhs)
+            } else {
+                bx.integer_max(lhs, rhs)
+            };
+
+            let target = target.expect("integer min/max must return");
+            let dest = self.make_return_dest(
+                bx,
+                destination,
+                &fn_abi.ret,
+                &mut Vec::new(),
+                None,
+                Some(target),
+            );
+
+            self.store_return(bx, dest, &fn_abi.ret, value);
+
+            return funclet_br(self, bx, target, mergeable_succ);
         }
 
         if def.name().ends_with("::saturating_add")
@@ -629,15 +660,7 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
             } => {
                 let mergeable_succ = mergeable_succ();
 
-                self.codegen_call_terminator(
-                    bx,
-                    terminator,
-                    func,
-                    args,
-                    destination,
-                    *target,
-                    mergeable_succ,
-                )
+                self.codegen_call_terminator(bx, func, args, destination, *target, mergeable_succ)
             }
         }
     }
@@ -651,6 +674,9 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
     ) {
         match &arg.mode {
             PassMode::Ignore => return,
+            PassMode::IndirectUnsized { .. } => {
+                bug!("unsized arguments are not supported by RISL")
+            }
             PassMode::Cast { .. } => bug!("not supported by RISL"),
             PassMode::Pair(..) => match op.val {
                 Pair(a, b) => {
@@ -728,7 +754,7 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
                 align,
             );
 
-            if let ValueAbi::Scalar(scalar) = shape.abi {
+            if let ValueRepr::Scalar(scalar) = shape.value_repr {
                 llval = bx.to_immediate_scalar(llval, scalar);
             }
         }
@@ -828,6 +854,10 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
         intrinsic: Option<IntrinsicDef>,
         target: Option<mir::BasicBlockIdx>,
     ) -> ReturnDest<Bx::Value> {
+        if matches!(fn_ret.mode, PassMode::IndirectUnsized { .. }) {
+            bug!("unsized returns are not supported by RISL")
+        }
+
         if target.is_none() {
             return ReturnDest::Nothing;
         }

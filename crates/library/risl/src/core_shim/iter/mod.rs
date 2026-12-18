@@ -100,3 +100,21 @@ where
 
     Ok(())
 }
+
+// Core can inline advance_back_by while retaining a call to this specialization helper.
+#[gpu]
+#[cfg_attr(
+    rislc,
+    rislc::core_shim(
+        "<I as core::iter::DoubleEndedIterator::advance_back_by::SpecAdvanceBackBy>::spec_advance_back_by"
+    )
+)]
+pub fn double_ended_iterator_spec_advance_back_by<I>(
+    iter: &mut I,
+    n: usize,
+) -> Result<(), NonZero<usize>>
+where
+    I: DoubleEndedIterator + ?Sized,
+{
+    double_ended_iterator_advance_back_by(iter, n)
+}

@@ -1,13 +1,12 @@
-use std::assert_matches::assert_matches;
-use std::fmt;
+use std::{assert_matches, fmt};
 
 use arrayvec::ArrayVec;
 use either::Either;
-use rustc_middle::bug;
-use rustc_public::abi::{ValueAbi, VariantsShape};
+use rustc_public::abi::{ValueRepr, VariantsShape};
 use rustc_public::mir;
 use rustc_public::target::MachineInfo;
-use rustc_public::ty::{Align, ConstantKind, MirConst, RigidTy, TyKind};
+use rustc_public::ty::{Align, ConstantKind, MirConst, RigidTy, Ty, TyKind};
+use rustc_span::bug;
 use smallvec::SmallVec;
 use tracing::debug;
 
@@ -184,8 +183,8 @@ impl<'a, V: CodegenObject> OperandRef<V> {
         let machine_info = MachineInfo::target();
 
         if !layout.requires_variant_representation() {
-            match layout.layout.abi.clone() {
-                ValueAbi::Scalar(abi) => {
+            match layout.layout.value_repr.clone() {
+                ValueRepr::Scalar(abi) => {
                     let size = abi.size(&machine_info);
 
                     assert_eq!(
@@ -201,13 +200,11 @@ impl<'a, V: CodegenObject> OperandRef<V> {
                         layout,
                     };
                 }
-                ValueAbi::ScalarPair(a, b) => {
+                ValueRepr::ScalarPair { a, b, b_offset } => {
                     let (a_layout, b_layout) = layout.for_pair_parts();
 
-                    let b_offset = a.size(&machine_info).bytes();
-
                     let a_val = Scalar::read_from_alloc(alloc, 0, a, &a_layout);
-                    let b_val = Scalar::read_from_alloc(alloc, b_offset, b, &b_layout);
+                    let b_val = Scalar::read_from_alloc(alloc, b_offset.bytes(), b, &b_layout);
 
                     let a_val = bx.scalar_to_backend(a_val);
                     let b_val = bx.scalar_to_backend(b_val);
@@ -217,6 +214,7 @@ impl<'a, V: CodegenObject> OperandRef<V> {
                         layout,
                     };
                 }
+                ValueRepr::ScalableVector { .. } => bug!("not supported by RISL"),
                 _ if layout.is_zst() => return OperandRef::zero_sized(layout),
                 _ => {}
             }
@@ -308,7 +306,7 @@ impl<'a, V: CodegenObject> OperandRef<V> {
         llval: V,
         layout: TyAndLayout,
     ) -> Self {
-        let val = if let ValueAbi::ScalarPair(..) = layout.layout.abi {
+        let val = if let ValueRepr::ScalarPair { .. } = layout.layout.value_repr {
             debug!(
                 "Operand::from_immediate_or_packed_pair: unpacking {:?} @ {:?}",
                 llval, layout
@@ -333,7 +331,7 @@ impl<'a, V: CodegenObject> OperandRef<V> {
     ) -> Self {
         let field = self.layout.field(i);
 
-        let mut val = match (self.val, &self.layout.layout.abi) {
+        let mut val = match (self.val, &self.layout.layout.value_repr) {
             // If the field is ZST, it has no data.
             _ if field.is_zst() => OperandValue::ZeroSized,
 
@@ -345,7 +343,7 @@ impl<'a, V: CodegenObject> OperandRef<V> {
             }
 
             // Extract a scalar component from a pair.
-            (OperandValue::Pair(a_llval, b_llval), ValueAbi::ScalarPair(..)) => {
+            (OperandValue::Pair(a_llval, b_llval), ValueRepr::ScalarPair { .. }) => {
                 let memory_indices = self.layout.layout.fields.fields_by_offset_order();
                 let non_zst_indices: SmallVec<[usize; 2]> = memory_indices
                     .iter()
@@ -363,30 +361,35 @@ impl<'a, V: CodegenObject> OperandRef<V> {
             }
 
             // `#[repr(simd)]` types are also immediate.
-            (OperandValue::Immediate(llval), ValueAbi::Vector { .. }) => {
+            (OperandValue::Immediate(llval), ValueRepr::Vector { .. }) => {
                 OperandValue::Immediate(bx.extract_element(llval, bx.const_usize(i as u64)))
             }
 
             _ => bug!("OperandRef::extract_field({:?}): not applicable", self),
         };
 
-        match (&mut val, field.layout.abi.clone()) {
+        match (&mut val, field.layout.value_repr.clone()) {
             (OperandValue::ZeroSized, _) => {}
             (
                 OperandValue::Immediate(llval),
-                ValueAbi::Scalar(_) | ValueAbi::ScalarPair(..) | ValueAbi::Vector { .. },
+                ValueRepr::Scalar(_) | ValueRepr::ScalarPair { .. } | ValueRepr::Vector { .. },
             ) => {
                 // Bools in union fields needs to be truncated.
                 *llval = bx.to_immediate(*llval, &field);
             }
-            (OperandValue::Pair(a, b), ValueAbi::ScalarPair(a_abi, b_abi)) => {
+            (
+                OperandValue::Pair(a, b),
+                ValueRepr::ScalarPair {
+                    a: a_abi, b: b_abi, ..
+                },
+            ) => {
                 // Bools in union fields needs to be truncated.
                 *a = bx.to_immediate_scalar(*a, a_abi);
                 *b = bx.to_immediate_scalar(*b, b_abi);
             }
             // Newtype vector of array, e.g. #[repr(simd)] struct S([i32; 4]);
-            (OperandValue::Immediate(llval), ValueAbi::Aggregate { sized: true }) => {
-                assert_matches!(&self.layout.layout.abi, ValueAbi::Vector { .. });
+            (OperandValue::Immediate(llval), ValueRepr::Aggregate { sized: true }) => {
+                assert_matches!(&self.layout.layout.value_repr, ValueRepr::Vector { .. });
 
                 let llfield_ty = bx.cx().backend_type(&field);
 
@@ -397,7 +400,10 @@ impl<'a, V: CodegenObject> OperandRef<V> {
 
                 *llval = bx.load(llfield_ty, llptr, field.layout.abi_align);
             }
-            (OperandValue::Immediate(_), ValueAbi::Aggregate { sized: false })
+            (OperandValue::Immediate(_), ValueRepr::ScalableVector { .. }) => {
+                bug!("not supported by RISL")
+            }
+            (OperandValue::Immediate(_), ValueRepr::Aggregate { sized: false })
             | (OperandValue::Pair(..), _)
             | (OperandValue::Ref(..), _) => bug!(),
         }
@@ -468,7 +474,7 @@ impl<'a, 'tcx, V: CodegenObject> OperandValue<V> {
                 bx.store(val, dest.val.llval);
             }
             OperandValue::Pair(a, b) => {
-                let ValueAbi::ScalarPair(a_scalar, b_scalar) = &dest_layout.abi else {
+                let ValueRepr::ScalarPair { .. } = &dest_layout.value_repr else {
                     bug!(
                         "store_with_flags: invalid ScalarPair layout: {:#?}",
                         dest.layout
@@ -698,6 +704,16 @@ impl<'a, Bx: BuilderMethods<'a>> FunctionCx<'a, Bx> {
                 o
             }
             mir::Operand::Constant(constant) => OperandRef::from_const(bx, &constant.const_),
+            mir::Operand::RuntimeChecks(mir::RuntimeChecks::OverflowChecks) => {
+                // RISL always disables overflow checks for GPU code.
+                OperandRef {
+                    val: OperandValue::Immediate(bx.cx().const_bool(false)),
+                    layout: TyAndLayout::expect_from_ty(Ty::bool_ty()),
+                }
+            }
+            mir::Operand::RuntimeChecks(
+                mir::RuntimeChecks::UbChecks | mir::RuntimeChecks::ContractChecks,
+            ) => bug!("not supported by RISL"),
         }
     }
 }

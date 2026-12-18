@@ -5,13 +5,13 @@
 use std::ops::Index;
 
 use bit_set::BitSet;
-use rustc_middle::bug;
 use rustc_public::abi::{FieldsShape, VariantsShape};
 use rustc_public::mir;
 use rustc_public::mir::visit::Location;
 use rustc_public::mir::{
     BasicBlockIdx, MirVisitor, Rvalue, Statement, StatementKind, Terminator, TerminatorKind,
 };
+use rustc_span::bug;
 use tracing::debug;
 
 use crate::stable_cg::mir::{FunctionCx, LocalRef};

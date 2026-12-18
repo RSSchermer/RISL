@@ -32,6 +32,9 @@ mod test_u32 {
         assert_eq!(runner.run(10, 20).await?, 10);
         assert_eq!(runner.run(20, 10).await?, 10);
         assert_eq!(runner.run(15, 15).await?, 15);
+        assert_eq!(runner.run(0, u32::MAX).await?, 0);
+        assert_eq!(runner.run(u32::MAX, 0).await?, 0);
+        assert_eq!(runner.run(u32::MAX, u32::MAX).await?, u32::MAX);
 
         Ok(())
     }
@@ -67,6 +70,9 @@ mod test_i32 {
         assert_eq!(runner.run(-10, -20).await?, -20);
         assert_eq!(runner.run(-20, -10).await?, -20);
         assert_eq!(runner.run(-5, 5).await?, -5);
+        assert_eq!(runner.run(i32::MIN, i32::MAX).await?, i32::MIN);
+        assert_eq!(runner.run(i32::MAX, i32::MIN).await?, i32::MIN);
+        assert_eq!(runner.run(i32::MIN, i32::MIN).await?, i32::MIN);
 
         Ok(())
     }
@@ -100,6 +106,9 @@ mod test_usize {
         assert_eq!(runner.run(10, 20).await?, 10);
         assert_eq!(runner.run(20, 10).await?, 10);
         assert_eq!(runner.run(15, 15).await?, 15);
+        assert_eq!(runner.run(0, u32::MAX).await?, 0);
+        assert_eq!(runner.run(u32::MAX, 0).await?, 0);
+        assert_eq!(runner.run(u32::MAX, u32::MAX).await?, u32::MAX);
 
         Ok(())
     }
@@ -135,6 +144,9 @@ mod test_isize {
         assert_eq!(runner.run(-10, -20).await?, -20);
         assert_eq!(runner.run(-20, -10).await?, -20);
         assert_eq!(runner.run(-5, 5).await?, -5);
+        assert_eq!(runner.run(i32::MIN, i32::MAX).await?, i32::MIN);
+        assert_eq!(runner.run(i32::MAX, i32::MIN).await?, i32::MIN);
+        assert_eq!(runner.run(i32::MIN, i32::MIN).await?, i32::MIN);
 
         Ok(())
     }

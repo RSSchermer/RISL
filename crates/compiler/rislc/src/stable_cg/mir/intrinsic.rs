@@ -1,5 +1,5 @@
-use rustc_middle::{bug, span_bug};
 use rustc_public::ty::Ty;
+use rustc_span::{bug, span_bug};
 
 use super::operand::OperandRef;
 use super::place::PlaceRef;

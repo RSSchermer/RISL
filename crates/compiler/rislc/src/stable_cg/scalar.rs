@@ -1,9 +1,9 @@
-use rustc_middle::bug;
 use rustc_public::abi;
 use rustc_public::abi::{FloatLength, IntegerLength, Primitive};
 use rustc_public::mir::alloc::AllocId;
 use rustc_public::target::MachineInfo;
 use rustc_public::ty::{Allocation, Prov, RigidTy, TyKind};
+use rustc_span::bug;
 
 use crate::stable_cg::TyAndLayout;
 use crate::stable_cg::layout::ScalarExt;

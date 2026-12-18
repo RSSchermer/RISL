@@ -4,13 +4,13 @@ use std::ops::Deref;
 use std::path::Path;
 use std::{io, mem};
 
-use rustc_middle::bug;
 use rustc_public::abi;
-use rustc_public::abi::{ArgAbi, FnAbi, IntegerLength, PassMode, Primitive, ValueAbi};
+use rustc_public::abi::{ArgAbi, FnAbi, IntegerLength, PassMode, Primitive, ValueRepr};
 use rustc_public::mir::mono::{Instance, StaticDef};
 use rustc_public::target::MachineSize;
 use rustc_public::ty::{Align, IntTy, RigidTy, Span, TyKind, VariantIdx};
 use rustc_public_bridge::IndexedVal;
+use rustc_span::bug;
 use slir::cfg::BlockPosition;
 use smallvec::{SmallVec, smallvec};
 
@@ -107,6 +107,9 @@ impl<'a, 'tcx> ArgAbiBuilderMethods for Builder<'a, 'tcx> {
 
                 self.store_arg(arg_abi, next_arg, dst);
             }
+            PassMode::IndirectUnsized { .. } => {
+                bug!("unsized arguments are not supported by RISL")
+            }
             PassMode::Cast { .. } => bug!("not supported by RISL"),
         }
     }
@@ -130,6 +133,9 @@ impl<'a, 'tcx> ArgAbiBuilderMethods for Builder<'a, 'tcx> {
                 )
                 .val
                 .store(self, dst);
+            }
+            PassMode::IndirectUnsized { .. } => {
+                bug!("unsized arguments are not supported by RISL")
             }
             PassMode::Cast { .. } => bug!("not supported by RISL"),
         }
@@ -342,7 +348,7 @@ impl<'a, 'tcx> BuilderMethods<'a> for Builder<'a, 'tcx> {
         else_llbb: Self::BasicBlock,
         cases: impl IntoIterator<Item = (u128, Self::BasicBlock)>,
     ) {
-        let abi::ValueAbi::Scalar(scalar) = layout.layout.abi else {
+        let abi::ValueRepr::Scalar(scalar) = layout.layout.value_repr else {
             bug!("expected scalar layout for switch discriminant");
         };
 
@@ -766,7 +772,7 @@ impl<'a, 'tcx> BuilderMethods<'a> for Builder<'a, 'tcx> {
             );
 
             OperandValue::Immediate(self.to_immediate(llval, &place.layout))
-        } else if let ValueAbi::ScalarPair(a, b) = place.layout.layout.abi {
+        } else if let ValueRepr::ScalarPair { .. } = place.layout.layout.value_repr {
             return OperandRef::from_immediate_or_packed_pair(
                 self,
                 place.val.llval,
@@ -979,6 +985,28 @@ impl<'a, 'tcx> BuilderMethods<'a> for Builder<'a, 'tcx> {
             }
             _ => bug!("unsupported intcast destination type `{:?}`", dest_ty),
         };
+
+        result.into()
+    }
+
+    fn integer_min(&mut self, lhs: Self::Value, rhs: Self::Value) -> Self::Value {
+        let (_, result) = self.cfg.borrow_mut().add_stmt_op_min(
+            self.basic_block,
+            BlockPosition::Append,
+            lhs.expect_value(),
+            rhs.expect_value(),
+        );
+
+        result.into()
+    }
+
+    fn integer_max(&mut self, lhs: Self::Value, rhs: Self::Value) -> Self::Value {
+        let (_, result) = self.cfg.borrow_mut().add_stmt_op_max(
+            self.basic_block,
+            BlockPosition::Append,
+            lhs.expect_value(),
+            rhs.expect_value(),
+        );
 
         result.into()
     }

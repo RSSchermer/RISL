@@ -1,14 +1,12 @@
-use std::assert_matches::assert_matches;
-use std::mem;
+use std::{assert_matches, mem};
 
-use rustc_middle::bug;
+use rustc_public::CrateDefType;
 use rustc_public::abi::{
-    FieldsShape, IntegerLength, LayoutShape, Primitive, Scalar, ValueAbi, VariantsShape,
-    WrappingRange,
+    FieldsShape, IntegerLength, LayoutShape, Primitive, Scalar, ValueRepr, VariantsShape,
 };
 use rustc_public::target::{MachineInfo, MachineSize};
 use rustc_public::ty::{Region, RegionKind, RigidTy, Ty, TyKind, UintTy, VariantIdx};
-use rustc_public_bridge::IndexedVal;
+use rustc_span::bug;
 use smallvec::SmallVec;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -23,7 +21,7 @@ impl TyAndLayout {
     }
 
     pub fn is_scalar_enum(&self) -> bool {
-        matches!(self.layout.abi, ValueAbi::Scalar(_))
+        matches!(self.layout.value_repr, ValueRepr::Scalar(_))
             && matches!(self.ty.kind(), TyKind::RigidTy(RigidTy::Adt(def, _))
                 if def.kind().is_enum()
                     && def.variants_iter().all(|variant| variant.fields().is_empty()))
@@ -39,7 +37,7 @@ impl TyAndLayout {
         let TyKind::RigidTy(RigidTy::Adt(def, _)) = self.ty.kind() else {
             unreachable!();
         };
-        let ValueAbi::Scalar(scalar) = self.layout.abi else {
+        let ValueRepr::Scalar(scalar) = self.layout.value_repr else {
             unreachable!();
         };
 
@@ -48,19 +46,11 @@ impl TyAndLayout {
 
     pub fn scalar_is_bool(&self, scalar: Scalar) -> bool {
         // Keep fieldless enum tags as integers, even when their valid range is just 0..=1.
-        matches!(
-            scalar,
-            Scalar::Initialized {
-                value: Primitive::Int {
-                    length: IntegerLength::I8,
-                    signed: false
-                },
-                valid_range: WrappingRange { start: 0, end: 1 },
-            }
-        ) && !self
-            .clone()
-            .unpack_immediate_or_scalar_pair()
-            .is_scalar_enum()
+        matches!(scalar.primitive(), Primitive::Bool)
+            && !self
+                .clone()
+                .unpack_immediate_or_scalar_pair()
+                .is_scalar_enum()
     }
 
     pub fn expect_from_ty(ty: Ty) -> Self {
@@ -97,9 +87,14 @@ impl TyAndLayout {
                 | RigidTy::FnDef(..)
                 | RigidTy::CoroutineWitness(..)
                 | RigidTy::Foreign(..)
-                | RigidTy::Pat(..)
                 | RigidTy::Dynamic(..) => {
                     bug!("TyAndLayout::field({:?}): not applicable", this)
+                }
+
+                RigidTy::Pat(base, _) => {
+                    assert_eq!(i, 0);
+
+                    TyMaybeWithLayout::Ty(base)
                 }
 
                 // Types that are not supported by RISL.
@@ -211,23 +206,8 @@ impl TyAndLayout {
         }
     }
 
-    pub fn for_variant(self, variant_idx: VariantIdx) -> Self {
-        match self.layout.variants {
-            VariantsShape::Single { index } if index == variant_idx => self,
-            VariantsShape::Multiple { variants, .. } => {
-                let variant_shape = &variants[variant_idx.to_index()];
-
-                TyAndLayout {
-                    ty: self.ty,
-                    layout: variant_shape.clone().into(),
-                }
-            }
-            _ => bug!("invalid variant"),
-        }
-    }
-
     pub fn for_pair_parts(&self) -> (Self, Self) {
-        assert_matches!(self.layout.abi, ValueAbi::ScalarPair(..));
+        assert_matches!(self.layout.value_repr, ValueRepr::ScalarPair { .. });
 
         let memory_indices = self.layout.fields.fields_by_offset_order();
         let non_zst_indices: SmallVec<[usize; 2]> = memory_indices
@@ -252,8 +232,8 @@ impl TyAndLayout {
     /// layout to the underlying scalar or scalar-pair value.
     pub fn unpack_immediate_or_scalar_pair(mut self) -> TyAndLayout {
         while matches!(
-            self.layout.abi,
-            ValueAbi::Scalar(_) | ValueAbi::ScalarPair(..)
+            self.layout.value_repr,
+            ValueRepr::Scalar(_) | ValueRepr::ScalarPair { .. }
         ) && matches!(
             self.ty.kind(),
             TyKind::RigidTy(RigidTy::Adt(..) | RigidTy::Closure(..) | RigidTy::Tuple(..))
@@ -276,15 +256,16 @@ impl TyAndLayout {
 }
 
 fn tag_ty(primitive: Primitive) -> Ty {
-    let Primitive::Int {
-        length,
-        signed: false,
-    } = primitive
-    else {
-        bug!(
-            "expected enum tag to be an unsigned integer, got {:?}",
+    let length = match primitive {
+        Primitive::Bool => IntegerLength::I8,
+        Primitive::Int {
+            length,
+            signed: false,
+        } => length,
+        _ => bug!(
+            "expected enum tag to be a boolean or unsigned integer, got {:?}",
             primitive
-        )
+        ),
     };
 
     let uint_ty = match length {
@@ -327,6 +308,10 @@ impl ScalarExt for Scalar {
     }
 
     fn size(&self, target: &MachineInfo) -> MachineSize {
-        self.primitive().size(target)
+        match self.primitive() {
+            // rustc_public reports one bit, but booleans occupy a full byte in memory.
+            Primitive::Bool => MachineSize::from_bits(8),
+            primitive => primitive.size(target),
+        }
     }
 }

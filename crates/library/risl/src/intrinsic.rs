@@ -12,7 +12,7 @@ macro_rules! gen_intrinsic {
         #[allow(unused_variables)]
         pub unsafe $($decl_token)* {
              #[cfg(rislc)]
-            core::intrinsics::abort();
+            core::intrinsics::abort_immediate();
 
             #[cfg(not(rislc))]
             panic!("RISL intrinsics cannot be called outside of a GPU context");

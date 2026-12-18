@@ -1,9 +1,9 @@
-use rustc_middle::bug;
 use rustc_public::CrateDef;
-use rustc_public::abi::{PassMode, ValueAbi};
+use rustc_public::abi::{PassMode, ValueRepr};
 use rustc_public::crate_def::Attribute;
 use rustc_public::mir::mono::{Instance, MonoItem};
 use rustc_public::ty::{RigidTy, TyKind};
+use rustc_span::bug;
 use slir::BinaryOperator;
 use slir::cfg::{BlockPosition, InlineConst, LocalBinding, Terminator};
 use slir::ty::{TY_I32, TY_U32};
@@ -1189,7 +1189,7 @@ fn define_mem_resource_as_ref(instance: Instance, cx: &CodegenContext) {
     let fn_abi = instance
         .fn_abi()
         .expect("intrinsic must have known ABI at codegen time");
-    let ret_abi = fn_abi.ret.layout.shape().abi;
+    let ret_abi = fn_abi.ret.layout.shape().value_repr;
 
     let mut cfg = cx.cfg.borrow_mut();
     let body = cfg
@@ -1201,7 +1201,7 @@ fn define_mem_resource_as_ref(instance: Instance, cx: &CodegenContext) {
     // Note that the pointer argument type will have already been unpacked, see
     // super::context::CodegenContext::try_register_as_rislc_mem_resource_ty.
 
-    if matches!(ret_abi, ValueAbi::ScalarPair(_, _)) {
+    if matches!(ret_abi, ValueRepr::ScalarPair { .. }) {
         // The mem resource contains an unsized type. In this case we'll have to return a pair
         // consisting of the pointer and the length of the array or the unsized tail value.
         let (_, alloca_ptr) = cfg.add_stmt_op_alloca(bb, BlockPosition::Append, ret_ty);

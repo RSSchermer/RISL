@@ -1,16 +1,15 @@
 use indexmap::IndexMap;
 use rustc_ast::{IsAuto, Mutability};
 use rustc_hir::{
-    BodyId, ConstItemRhs, Constness, EnumDef, FnSig, GenericBounds, Generics, HirId, Impl, Item,
-    ItemId, ItemKind, Mod, Safety, TraitItemId, Ty, VariantData,
+    BodyId, ConstItemRhs, Constness, EnumDef, FnSig, GenericBounds, Generics, HirId, Impl,
+    ImplRestriction, Item, ItemId, ItemKind, Mod, Safety, TraitItemId, Ty, VariantData,
 };
-use rustc_span::def_id::{DefId, LocalDefId, LocalModDefId};
-use rustc_span::source_map::Spanned;
-use rustc_span::{Ident, Span, Symbol};
+use rustc_span::def_id::{DefId, LocalDefId, LocalModId};
+use rustc_span::{Ident, Span, Spanned, Symbol};
 
 pub struct HirExt {
     pub shader_requests: Vec<ShaderRequest>,
-    pub mod_ext: IndexMap<LocalModDefId, ModExt>,
+    pub mod_ext: IndexMap<LocalModId, ModExt>,
     pub fn_ext: IndexMap<LocalDefId, FnExt>,
     pub impl_fn_ext: IndexMap<HirId, GpuFnExt>,
     pub trait_fn_ext: IndexMap<HirId, GpuFnExt>,
@@ -93,7 +92,7 @@ impl HirExt {
                     kind: ExtendedItemKind::Fn(sig, generics, *body, ext),
                 }),
             ItemKind::Mod(ident, m) => {
-                let id = LocalModDefId::new_unchecked(item.owner_id.def_id);
+                let id = LocalModId::new_unchecked(item.owner_id.def_id);
 
                 self.mod_ext.get(&id).map(|ext| ExtendedItem {
                     item,
@@ -113,14 +112,29 @@ impl HirExt {
                     kind: ExtendedItemKind::Enum(*ident, generics, enum_def, ext),
                 })
             }
-            ItemKind::Trait(constness, is_auto, safety, ident, generics, bounds, items) => {
-                self.trait_ext.get(&item.item_id()).map(|ext| ExtendedItem {
-                    item,
-                    kind: ExtendedItemKind::Trait(
-                        *constness, *is_auto, *safety, *ident, generics, bounds, items, ext,
-                    ),
-                })
-            }
+            ItemKind::Trait {
+                impl_restriction,
+                constness,
+                is_auto,
+                safety,
+                ident,
+                generics,
+                bounds,
+                items,
+            } => self.trait_ext.get(&item.item_id()).map(|ext| ExtendedItem {
+                item,
+                kind: ExtendedItemKind::Trait {
+                    impl_restriction,
+                    constness: *constness,
+                    is_auto: *is_auto,
+                    safety: *safety,
+                    ident: *ident,
+                    generics,
+                    bounds,
+                    items,
+                    ext,
+                },
+            }),
             ItemKind::Impl(i) => self.impl_ext.get(&item.item_id()).map(|ext| ExtendedItem {
                 item,
                 kind: ExtendedItemKind::Impl(i, ext),
@@ -129,7 +143,7 @@ impl HirExt {
         }
     }
 
-    pub fn get_mod_ext(&self, mod_: LocalModDefId) -> Option<&ModExt> {
+    pub fn get_mod_ext(&self, mod_: LocalModId) -> Option<&ModExt> {
         self.mod_ext.get(&mod_)
     }
 
@@ -283,6 +297,7 @@ impl<'hir, 'ext> ExtendedItem<'hir, 'ext> {
     pub fn expect_trait(
         self,
     ) -> (
+        &'hir ImplRestriction<'hir>,
         Constness,
         IsAuto,
         Safety,
@@ -292,7 +307,8 @@ impl<'hir, 'ext> ExtendedItem<'hir, 'ext> {
         &'hir [TraitItemId],
         &'ext TraitExt,
     ) {
-        if let ExtendedItemKind::Trait(
+        if let ExtendedItemKind::Trait {
+            impl_restriction,
             constness,
             is_auto,
             safety,
@@ -301,10 +317,18 @@ impl<'hir, 'ext> ExtendedItem<'hir, 'ext> {
             bounds,
             items,
             ext,
-        ) = self.kind
+        } = self.kind
         {
             (
-                constness, is_auto, safety, ident, generics, bounds, items, ext,
+                impl_restriction,
+                constness,
+                is_auto,
+                safety,
+                ident,
+                generics,
+                bounds,
+                items,
+                ext,
             )
         } else {
             panic!("expected trait")
@@ -378,16 +402,17 @@ impl<'hir, 'ext> ExtendedItem<'hir, 'ext> {
 pub enum ExtendedItemKind<'hir, 'ext> {
     Fn(&'hir FnSig<'hir>, &'hir Generics<'hir>, BodyId, &'ext FnExt),
     Impl(&'hir Impl<'hir>, &'ext ImplExt),
-    Trait(
-        Constness,
-        IsAuto,
-        Safety,
-        Ident,
-        &'hir Generics<'hir>,
-        GenericBounds<'hir>,
-        &'hir [TraitItemId],
-        &'ext TraitExt,
-    ),
+    Trait {
+        impl_restriction: &'hir ImplRestriction<'hir>,
+        constness: Constness,
+        is_auto: IsAuto,
+        safety: Safety,
+        ident: Ident,
+        generics: &'hir Generics<'hir>,
+        bounds: GenericBounds<'hir>,
+        items: &'hir [TraitItemId],
+        ext: &'ext TraitExt,
+    },
     Struct(
         Ident,
         &'hir Generics<'hir>,

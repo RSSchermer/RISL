@@ -53,35 +53,35 @@ async fn run() -> Result<(), Box<dyn Error>> {
     let runner = Runner::init().await?;
     let a: &[u32] = &[1, 2, 3, 4];
 
-    // An exactly empty source keeps both bounds at zero.
+    // Clones need not preserve emptiness, so there is no upper bound even for an empty source.
     assert_eq!(
         runner.run(a, 0, 0).await?,
         Results {
             lower_bound: 0,
-            upper_bound: 0,
+            upper_bound: NONE,
         }
     );
-    // A known nonempty source has the GPU usize maximum as its lower bound.
+    // The lower bound covers only the remainder of the current iteration.
     assert_eq!(
         runner.run(a, 4, 0).await?,
         Results {
-            lower_bound: u32::MAX,
+            lower_bound: 4,
             upper_bound: NONE,
         }
     );
-    // Exhausting the current iteration still has the GPU usize maximum as its lower bound.
+    // Exhausting the current iteration leaves a zero lower bound until the next clone.
     assert_eq!(
         runner.run(a, 4, 4).await?,
         Results {
-            lower_bound: u32::MAX,
+            lower_bound: 0,
             upper_bound: NONE,
         }
     );
-    // Wrapping to the original source also still has the GPU usize maximum as its lower bound.
+    // After wrapping, three items remain in the current iteration.
     assert_eq!(
         runner.run(a, 4, 5).await?,
         Results {
-            lower_bound: u32::MAX,
+            lower_bound: 3,
             upper_bound: NONE,
         }
     );

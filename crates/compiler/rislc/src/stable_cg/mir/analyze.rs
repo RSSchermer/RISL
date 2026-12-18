@@ -6,9 +6,9 @@ use std::mem;
 use bit_set::BitSet;
 use bit_vec::BitVec;
 use rustc_data_structures::graph::dominators::Dominators;
-use rustc_middle::{bug, span_bug};
 use rustc_public::mir::visit::{Location, MirVisitor, PlaceContext, PlaceRef};
 use rustc_public::mir::{BasicBlockIdx, Local, LocalDecl, Place, Statement, StatementKind};
+use rustc_span::{bug, span_bug};
 use tracing::debug;
 
 use super::FunctionCx;

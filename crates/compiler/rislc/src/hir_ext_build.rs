@@ -1,15 +1,15 @@
+use rustc_attr_ir::target::{AssocCtxt, MethodKind, Target};
 use rustc_hir::def::{DefKind, Res};
 use rustc_hir::intravisit::Visitor;
 use rustc_hir::{
     Arm, ExprField, FieldDef, ForeignItem, GenericParam, HirId, Impl, ImplItem, ImplItemKind, Item,
-    ItemKind, MethodKind, Param, PatField, QPath, Stmt, Target, TraitFn, TraitItem, TraitItemKind,
-    TyKind, UsePath, Variant, intravisit,
+    ItemKind, Param, PatField, QPath, Stmt, TraitItem, TraitItemKind, TyKind, UseKind, UsePath,
+    UseTree, Variant, intravisit,
 };
 use rustc_middle::hir::nested_filter;
 use rustc_middle::ty::TyCtxt;
-use rustc_span::def_id::{DefId, LocalModDefId};
-use rustc_span::source_map::{Spanned, respan};
-use rustc_span::{ErrorGuaranteed, Span, Symbol};
+use rustc_span::def_id::{DefId, LocalDefId, LocalModId};
+use rustc_span::{ErrorGuaranteed, Span, Spanned, Symbol, respan};
 
 use crate::attr::{
     AttrBlendSrc, AttrInterpolate, Attributes, BuiltinName, InterpolationSamplingName,
@@ -24,36 +24,28 @@ use crate::hir_ext::{
 
 // Modified from a similar function in https://github.com/Rust-GPU/rust-gpu
 fn target_from_impl_item(tcx: TyCtxt<'_>, impl_item: &ImplItem<'_>) -> Target {
+    let parent_owner_id = tcx.hir_get_parent_item(impl_item.hir_id());
+    let containing_item = tcx.hir_expect_item(parent_owner_id.def_id);
+
+    let containing_impl_is_for_trait = match &containing_item.kind {
+        ItemKind::Impl(Impl { of_trait, .. }) => of_trait.is_some(),
+        _ => unreachable!("parent of an ImplItem must be an Impl"),
+    };
+
+    let assoc_ctxt = AssocCtxt::Impl {
+        of_trait: containing_impl_is_for_trait,
+    };
+
     match impl_item.kind {
-        ImplItemKind::Const(..) => Target::AssocConst,
+        ImplItemKind::Const(..) => Target::AssocConst(assoc_ctxt),
         ImplItemKind::Fn(..) => {
-            let parent_owner_id = tcx.hir_get_parent_item(impl_item.hir_id());
-            let containing_item = tcx.hir_expect_item(parent_owner_id.def_id);
-
-            let containing_impl_is_for_trait = match &containing_item.kind {
-                ItemKind::Impl(Impl { of_trait, .. }) => of_trait.is_some(),
-                _ => unreachable!("parent of an ImplItem must be an Impl"),
-            };
-
             if containing_impl_is_for_trait {
                 Target::Method(MethodKind::TraitImpl)
             } else {
                 Target::Method(MethodKind::Inherent)
             }
         }
-        ImplItemKind::Type(..) => Target::AssocTy,
-    }
-}
-
-fn target_from_trait_item(tcx: TyCtxt<'_>, trait_item: &TraitItem<'_>) -> Target {
-    match trait_item.kind {
-        TraitItemKind::Const(..) => Target::AssocConst,
-        TraitItemKind::Fn(_, trait_fn) => {
-            let body = matches!(trait_fn, TraitFn::Provided(_));
-
-            Target::Method(MethodKind::Trait { body })
-        }
-        TraitItemKind::Type(..) => Target::AssocTy,
+        ImplItemKind::Type(..) => Target::AssocTy(assoc_ctxt),
     }
 }
 
@@ -381,7 +373,7 @@ impl<'a, 'tcx> Locator<'a, 'tcx> {
 
     fn visit_item_mod(&mut self, item: &Item<'tcx>, attrs: &Attributes) {
         if attrs.shader_module.is_some() {
-            let id = LocalModDefId::new_unchecked(item.owner_id.def_id);
+            let id = LocalModId::new_unchecked(item.owner_id.def_id);
 
             self.hir_ext.mod_ext.insert(
                 id,
@@ -454,7 +446,7 @@ impl<'a, 'tcx> Visitor<'tcx> for Locator<'a, 'tcx> {
         let attrs = self.tcx.hir_attrs(item.hir_id());
         let attrs = collect_risl_attributes(self.tcx, attrs);
 
-        attrs.check_target(self.tcx, &Target::from_item(item));
+        attrs.check_target(self.tcx, &Target::from(item));
 
         match &item.kind {
             ItemKind::Static(..) => self.visit_item_static(item, &attrs),
@@ -463,7 +455,7 @@ impl<'a, 'tcx> Visitor<'tcx> for Locator<'a, 'tcx> {
             ItemKind::Mod(..) => self.visit_item_mod(item, &attrs),
             ItemKind::Struct(..) => self.visit_item_struct(item, &attrs),
             ItemKind::Enum(..) => self.visit_item_enum(item, &attrs),
-            ItemKind::Trait(..) => self.visit_item_trait(item, &attrs),
+            ItemKind::Trait { .. } => self.visit_item_trait(item, &attrs),
             ItemKind::Impl(_) => self.visit_item_impl(item, &attrs),
             _ => (),
         }
@@ -489,7 +481,7 @@ impl<'a, 'tcx> Visitor<'tcx> for Locator<'a, 'tcx> {
     fn visit_trait_item(&mut self, trait_item: &'tcx TraitItem<'tcx>) -> Self::Result {
         let attrs = self.tcx.hir_attrs(trait_item.hir_id());
         let attrs = collect_risl_attributes(self.tcx, attrs);
-        let target = target_from_trait_item(self.tcx, trait_item);
+        let target = Target::from(trait_item);
 
         attrs.check_target(self.tcx, &target);
 
@@ -501,32 +493,42 @@ impl<'a, 'tcx> Visitor<'tcx> for Locator<'a, 'tcx> {
         }
     }
 
-    fn visit_use(&mut self, path: &'tcx UsePath<'tcx>, hir_id: HirId) -> Self::Result {
+    fn visit_use(
+        &mut self,
+        tree: &'tcx UseTree<'tcx>,
+        hir_id: HirId,
+        _def_id: LocalDefId,
+    ) -> Self::Result {
         let attrs = self.tcx.hir_attrs(hir_id);
         let attrs = collect_risl_attributes(self.tcx, attrs);
 
         attrs.check_target(self.tcx, &Target::Use);
 
-        if let Some(attr) = &attrs.shader_wgsl {
-            if let Ok(request) =
-                try_build_shader_request(self.tcx, path, attr.request_id, ShaderRequestKind::Wgsl)
-            {
-                self.hir_ext.shader_requests.push(request);
+        if matches!(tree.kind, UseKind::Single(_) | UseKind::Glob) {
+            if let Some(attr) = &attrs.shader_wgsl {
+                if let Ok(request) = try_build_shader_request(
+                    self.tcx,
+                    tree.prefix,
+                    attr.request_id,
+                    ShaderRequestKind::Wgsl,
+                ) {
+                    self.hir_ext.shader_requests.push(request);
+                }
+            }
+
+            if let Some(attr) = &attrs.shader_module_interface {
+                if let Ok(request) = try_build_shader_request(
+                    self.tcx,
+                    tree.prefix,
+                    attr.request_id,
+                    ShaderRequestKind::ShaderModuleInterface,
+                ) {
+                    self.hir_ext.shader_requests.push(request);
+                }
             }
         }
 
-        if let Some(attr) = &attrs.shader_module_interface {
-            if let Ok(request) = try_build_shader_request(
-                self.tcx,
-                path,
-                attr.request_id,
-                ShaderRequestKind::ShaderModuleInterface,
-            ) {
-                self.hir_ext.shader_requests.push(request);
-            }
-        }
-
-        intravisit::walk_use(self, path, hir_id)
+        intravisit::walk_use(self, tree, hir_id)
     }
 
     fn visit_param(&mut self, param: &'tcx Param<'tcx>) {
@@ -563,7 +565,7 @@ impl<'a, 'tcx> Visitor<'tcx> for Locator<'a, 'tcx> {
         let attrs = self.tcx.hir_attrs(p.hir_id);
         let attrs = collect_risl_attributes(self.tcx, attrs);
 
-        attrs.check_target(self.tcx, &Target::from_generic_param(p));
+        attrs.check_target(self.tcx, &Target::from(p));
 
         intravisit::walk_generic_param(self, p)
     }
@@ -619,7 +621,7 @@ impl<'a, 'tcx> Visitor<'tcx> for Locator<'a, 'tcx> {
         let attrs = self.tcx.hir_attrs(i.hir_id());
         let attrs = collect_risl_attributes(self.tcx, attrs);
 
-        attrs.check_target(self.tcx, &Target::from_foreign_item(i));
+        attrs.check_target(self.tcx, &Target::from(i));
 
         intravisit::walk_foreign_item(self, i)
     }

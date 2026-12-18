@@ -1,21 +1,22 @@
 use rustc_ast::ast;
-use rustc_hir::{MethodKind, Target};
+use rustc_ast::token::Delimiter;
+use rustc_attr_ir::target::{MethodKind, Target};
+use rustc_attr_ir::{AttrArgs, AttrItem, Attribute};
 use rustc_middle::ty::TyCtxt;
 use rustc_span::{ErrorGuaranteed, Span, Symbol};
+use thin_vec::ThinVec;
 
 use crate::compiler::ATTRIBUTE_NAMESPACE;
 
 trait Attr: Sized {
-    fn try_from_ast(
-        tcx: TyCtxt<'_>,
-        attr: &rustc_hir::Attribute,
-    ) -> Result<Option<Self>, ErrorGuaranteed>;
+    fn try_from_ast(tcx: TyCtxt<'_>, attr: &AttrItem) -> Result<Option<Self>, ErrorGuaranteed>;
 
     fn valid_target(&self, target: &Target) -> bool;
 }
 
-fn is_risl_attribute(attr: &rustc_hir::Attribute) -> bool {
-    attr.path()
+fn is_risl_attribute(attr: &AttrItem) -> bool {
+    attr.path
+        .segments
         .first()
         .map(|segment| segment.as_str() == ATTRIBUTE_NAMESPACE)
         .unwrap_or(false)
@@ -25,8 +26,18 @@ fn is_risl_attribute(attr: &rustc_hir::Attribute) -> bool {
 ///
 /// Assumes that we've already verified that the first segment matches the [ATTRIBUTE_NAMESPACE]
 /// (with [is_risl_attribute]).
-fn attr_matches_name(attr: &rustc_hir::Attribute, name: &str) -> bool {
-    attr.get_normal_item().path.segments[1].as_str() == name
+fn attr_matches_name(attr: &AttrItem, name: &str) -> bool {
+    attr.path.segments[1].as_str() == name
+}
+
+fn meta_item_list(attr: &AttrItem) -> Option<ThinVec<ast::MetaItemInner>> {
+    if let AttrArgs::Delimited(args) = &attr.args
+        && args.delim == Delimiter::Parenthesis
+    {
+        ast::MetaItemKind::list_from_tokens(&args.tokens)
+    } else {
+        None
+    }
 }
 
 fn expect_u32(tcx: TyCtxt<'_>, item: &ast::MetaItemInner) -> Result<u32, ErrorGuaranteed> {
@@ -63,19 +74,15 @@ fn expect_string(tcx: TyCtxt<'_>, item: &ast::MetaItemInner) -> Result<Symbol, E
 
 macro_rules! impl_attr_from_ast_no_args {
     ($T:ident, $name:literal) => {
-        fn try_from_ast(
-            tcx: TyCtxt<'_>,
-            attr: &rustc_hir::Attribute,
-        ) -> Result<Option<Self>, ErrorGuaranteed> {
+        fn try_from_ast(tcx: TyCtxt<'_>, attr: &AttrItem) -> Result<Option<Self>, ErrorGuaranteed> {
             if attr_matches_name(attr, $name) {
-                // We check the attribute is "normal" before invoking this function
-                if !matches!(attr.get_normal_item().args, rustc_hir::AttrArgs::Empty) {
+                if !matches!(attr.args, AttrArgs::Empty) {
                     Err(tcx.dcx().span_err(
-                        attr.span(),
+                        attr.span,
                         format!("`{}` attribute does not take any arguments", $name),
                     ))
                 } else {
-                    Ok(Some($T { span: attr.span() }))
+                    Ok(Some($T { span: attr.span }))
                 }
             } else {
                 Ok(None)
@@ -86,12 +93,9 @@ macro_rules! impl_attr_from_ast_no_args {
 
 macro_rules! impl_attr_from_ast_single_int_arg {
     ($T:ident, $field:ident, $name:literal) => {
-        fn try_from_ast(
-            tcx: TyCtxt<'_>,
-            attr: &rustc_hir::Attribute,
-        ) -> Result<Option<Self>, ErrorGuaranteed> {
+        fn try_from_ast(tcx: TyCtxt<'_>, attr: &AttrItem) -> Result<Option<Self>, ErrorGuaranteed> {
             if attr_matches_name(attr, $name) {
-                if let Some(meta_item_list) = attr.meta_item_list()
+                if let Some(meta_item_list) = meta_item_list(attr)
                     && meta_item_list.len() == 1
                 {
                     return Ok(Some($T {
@@ -101,7 +105,7 @@ macro_rules! impl_attr_from_ast_single_int_arg {
                 }
 
                 Err(tcx.dcx().span_err(
-                    attr.span(),
+                    attr.span,
                     format!("`{}` attribute expected one argument", $name),
                 ))
             } else {
@@ -113,12 +117,9 @@ macro_rules! impl_attr_from_ast_single_int_arg {
 
 macro_rules! impl_attr_from_ast_single_string_arg {
     ($T:ident, $field:ident, $name:literal) => {
-        fn try_from_ast(
-            tcx: TyCtxt<'_>,
-            attr: &rustc_hir::Attribute,
-        ) -> Result<Option<Self>, ErrorGuaranteed> {
+        fn try_from_ast(tcx: TyCtxt<'_>, attr: &AttrItem) -> Result<Option<Self>, ErrorGuaranteed> {
             if attr_matches_name(attr, $name) {
-                if let Some(meta_item_list) = attr.meta_item_list()
+                if let Some(meta_item_list) = meta_item_list(attr)
                     && meta_item_list.len() == 1
                 {
                     return Ok(Some($T {
@@ -128,7 +129,7 @@ macro_rules! impl_attr_from_ast_single_string_arg {
                 }
 
                 Err(tcx.dcx().span_err(
-                    attr.span(),
+                    attr.span,
                     format!("`{}` attribute expected one argument", $name),
                 ))
             } else {
@@ -258,24 +259,21 @@ pub struct AttrResource {
 }
 
 impl Attr for AttrResource {
-    fn try_from_ast(
-        tcx: TyCtxt<'_>,
-        attr: &rustc_hir::Attribute,
-    ) -> Result<Option<Self>, ErrorGuaranteed> {
+    fn try_from_ast(tcx: TyCtxt<'_>, attr: &AttrItem) -> Result<Option<Self>, ErrorGuaranteed> {
         if attr_matches_name(attr, "resource") {
-            if let Some(meta_item_list) = attr.meta_item_list()
+            if let Some(meta_item_list) = meta_item_list(attr)
                 && meta_item_list.len() == 2
             {
                 return Ok(Some(AttrResource {
                     group: expect_u32(tcx, &meta_item_list[0])?,
                     binding: expect_u32(tcx, &meta_item_list[1])?,
-                    span: attr.span(),
+                    span: attr.span,
                 }));
             }
 
             Err(tcx
                 .dcx()
-                .span_err(attr.span(), "`resource` attribute expected two arguments"))
+                .span_err(attr.span, "`resource` attribute expected two arguments"))
         } else {
             Ok(None)
         }
@@ -376,12 +374,9 @@ pub struct AttrCompute {
 }
 
 impl Attr for AttrCompute {
-    fn try_from_ast(
-        tcx: TyCtxt<'_>,
-        attr: &rustc_hir::Attribute,
-    ) -> Result<Option<Self>, ErrorGuaranteed> {
+    fn try_from_ast(tcx: TyCtxt<'_>, attr: &AttrItem) -> Result<Option<Self>, ErrorGuaranteed> {
         if attr_matches_name(attr, "compute") {
-            if let Some(meta_item_list) = attr.meta_item_list()
+            if let Some(meta_item_list) = meta_item_list(attr)
                 && meta_item_list.len() == 3
             {
                 let x = expect_u32(tcx, &meta_item_list[0])?;
@@ -390,12 +385,12 @@ impl Attr for AttrCompute {
 
                 return Ok(Some(AttrCompute {
                     workgroup_size: (x, y, z),
-                    span: attr.span(),
+                    span: attr.span,
                 }));
             }
 
             return Err(tcx.dcx().span_err(
-                attr.span(),
+                attr.span,
                 "the `workgroup_size` attribute expects at least one and at most three arguments",
             ));
         }
@@ -536,26 +531,23 @@ impl AttrBuiltin {
 }
 
 impl Attr for AttrBuiltin {
-    fn try_from_ast(
-        tcx: TyCtxt<'_>,
-        attr: &rustc_hir::Attribute,
-    ) -> Result<Option<Self>, ErrorGuaranteed> {
+    fn try_from_ast(tcx: TyCtxt<'_>, attr: &AttrItem) -> Result<Option<Self>, ErrorGuaranteed> {
         if attr_matches_name(attr, "builtin") {
-            if let Some(meta_item_list) = attr.meta_item_list()
+            if let Some(meta_item_list) = meta_item_list(attr)
                 && meta_item_list.len() == 1
             {
                 let builtin_name = expect_builtin_name(tcx, &meta_item_list[0])?;
 
                 return Ok(Some(AttrBuiltin {
                     builtin_name,
-                    span: attr.span(),
+                    span: attr.span,
                 }));
             }
 
             return Err(tcx
                 .sess
                 .dcx()
-                .span_err(attr.span(), "the `builtin` attribute expects one argument"));
+                .span_err(attr.span, "the `builtin` attribute expects one argument"));
         }
 
         Ok(None)
@@ -665,12 +657,9 @@ pub struct AttrInterpolate {
 }
 
 impl Attr for AttrInterpolate {
-    fn try_from_ast(
-        tcx: TyCtxt<'_>,
-        attr: &rustc_hir::Attribute,
-    ) -> Result<Option<Self>, ErrorGuaranteed> {
+    fn try_from_ast(tcx: TyCtxt<'_>, attr: &AttrItem) -> Result<Option<Self>, ErrorGuaranteed> {
         if attr_matches_name(attr, "interpolate") {
-            if let Some(meta_item_list) = attr.meta_item_list()
+            if let Some(meta_item_list) = meta_item_list(attr)
                 && (1..=2).contains(&meta_item_list.len())
             {
                 let type_name = expect_interpolation_type_name(tcx, &meta_item_list[0])?;
@@ -687,7 +676,7 @@ impl Attr for AttrInterpolate {
             }
 
             return Err(tcx.dcx().span_err(
-                attr.span(),
+                attr.span,
                 "the `builtin` attribute expects at least one and at most two arguments",
             ));
         }
@@ -738,7 +727,7 @@ macro_rules! register_attributes {
                 }
             }
 
-            fn try_insert(&mut self, tcx: TyCtxt<'_>, attr: &rustc_hir::Attribute) {
+            fn try_insert(&mut self, tcx: TyCtxt<'_>, attr: &AttrItem) {
                 $(
                     if let Ok(Some(attr)) = $Ty::try_from_ast(tcx, attr) {
                         if self.$field.is_some() {
@@ -784,12 +773,14 @@ register_attributes!(
     blend_src => AttrBlendSrc,
 );
 
-pub fn collect_risl_attributes(tcx: TyCtxt<'_>, attributes: &[rustc_hir::Attribute]) -> Attributes {
+pub fn collect_risl_attributes(tcx: TyCtxt<'_>, attributes: &[Attribute]) -> Attributes {
     let mut result = Attributes::new();
 
     for attr in attributes {
-        if is_risl_attribute(attr) {
-            result.try_insert(tcx, attr);
+        if let Attribute::Tool { item, .. } = attr
+            && is_risl_attribute(item)
+        {
+            result.try_insert(tcx, item);
         }
     }
 

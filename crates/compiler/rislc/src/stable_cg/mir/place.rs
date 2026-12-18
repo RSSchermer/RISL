@@ -1,9 +1,9 @@
-use rustc_middle::bug;
-use rustc_public::abi::{FieldsShape, Primitive, ValueAbi, VariantsShape};
+use rustc_public::abi::{FieldsShape, Primitive, ValueRepr, VariantsShape};
 use rustc_public::mir;
 use rustc_public::mir::Mutability;
 use rustc_public::ty::{Align, RigidTy, Ty, TyKind, VariantIdx};
 use rustc_public_bridge::IndexedVal;
+use rustc_span::bug;
 use smallvec::SmallVec;
 use tracing::instrument;
 
@@ -162,9 +162,9 @@ impl<'a, V: CodegenObject> PlaceRef<V> {
         // rustc may still specify scalar or scalar-pair ABIs for struct variants. We therefore add
         // an additional check to ensure that the ADT is not a struct variant.
 
-        let abi = &self.layout.layout.abi;
-        let is_scalar = matches!(abi, ValueAbi::Scalar(_));
-        let is_scalar_pair = matches!(abi, ValueAbi::ScalarPair(_, _));
+        let value_repr = &self.layout.layout.value_repr;
+        let is_scalar = matches!(value_repr, ValueRepr::Scalar(_));
+        let is_scalar_pair = matches!(value_repr, ValueRepr::ScalarPair { .. });
 
         if matches!(self.layout.layout.variants, VariantsShape::Single { .. })
             && (is_scalar || (is_scalar_pair && self.layout.layout.fields.count() == 1))
@@ -176,7 +176,7 @@ impl<'a, V: CodegenObject> PlaceRef<V> {
             return self.val.with_type(field);
         }
 
-        let slir_index = if let ValueAbi::ScalarPair(..) = &self.layout.layout.abi {
+        let slir_index = if let ValueRepr::ScalarPair { .. } = &self.layout.layout.value_repr {
             let memory_indices = self.layout.layout.fields.fields_by_offset_order();
             let non_zst_indices: SmallVec<[usize; 2]> = memory_indices
                 .iter()
@@ -262,7 +262,7 @@ impl<'a, V: CodegenObject> PlaceRef<V> {
                 bx.const_uint_big(cast_to, discriminant)
             }
             VariantsShape::Multiple { .. } if self.layout.is_scalar_enum() => {
-                let ValueAbi::Scalar(scalar) = self.layout.layout.abi else {
+                let ValueRepr::Scalar(scalar) = self.layout.layout.value_repr else {
                     bug!("expected scalar enum layout");
                 };
                 let value = bx.load_operand(self).immediate();
@@ -324,7 +324,7 @@ impl<'a, V: CodegenObject> PlaceRef<V> {
                 if !self.layout.is_scalar_enum() {
                     downcast.val.llval = bx.ptr_variant_ptr(self.val.llval, variant_index);
                 }
-                downcast.layout = downcast.layout.for_variant(variant_index);
+                downcast.layout = bx.cx().variant_layout(&downcast.layout, variant_index);
 
                 downcast
             }

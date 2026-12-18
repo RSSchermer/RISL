@@ -2,19 +2,17 @@ use std::cell::OnceCell;
 use std::sync::RwLock;
 
 use indexmap::{IndexMap, IndexSet};
+use rustc_attr_ir::LangItem;
 use rustc_hash::{FxHashMap, FxHashSet};
 use rustc_hir as hir;
 use rustc_hir::def::DefKind;
-use rustc_hir::def_id::{LocalDefId, LocalModDefId};
-use rustc_hir::lang_items::LangItem;
-use rustc_hir::limit::Limit;
+use rustc_hir::def_id::{LocalDefId, LocalModId};
 use rustc_middle::mir::ConstValue;
 use rustc_middle::mir::interpret::{ErrorHandled, Scalar};
-use rustc_middle::mir::mono::MonoItem as InternalMonoItem;
+use rustc_middle::mono::MonoItem as InternalMonoItem;
 use rustc_middle::ty::{
     self, GenericArgs, GenericParamDefKind, Instance as InternalInstance, TyCtxt,
 };
-use rustc_middle::{bug, span_bug};
 use rustc_public::mir::alloc::{AllocId, GlobalAlloc};
 use rustc_public::mir::mono::{Instance, InstanceKind, MonoItem};
 use rustc_public::mir::visit::Location;
@@ -22,8 +20,8 @@ use rustc_public::mir::{MirVisitor, PointerCoercion};
 use rustc_public::rustc_internal::{internal, stable};
 use rustc_public::ty::{ClosureKind, RigidTy, Ty, TyKind};
 use rustc_public::{CrateDef, DefId, mir};
-use rustc_span::source_map::{Spanned, dummy_spanned, respan};
-use rustc_span::{DUMMY_SP, Span};
+use rustc_span::{DUMMY_SP, Span, Spanned, bug, dummy_spanned, respan, span_bug};
+use rustc_structures::Limit;
 use tracing::{debug, trace};
 
 use crate::context::RislContext as Cx;
@@ -229,9 +227,7 @@ fn collect_items_rec(
                 recursion_limit,
             ));
 
-            rustc_data_structures::stack::ensure_sufficient_stack(|| {
-                used_items.extend(collect_items_of_instance(cx, instance));
-            });
+            used_items.extend(collect_items_of_instance(cx, instance));
         }
         MonoItem::GlobalAsm(_) => {
             bug!(
@@ -311,10 +307,8 @@ fn check_recursion_limit(
     let recursion_depth = recursion_depths.get(&def_id).cloned().unwrap_or(0);
     debug!(" => recursion depth={}", recursion_depth);
 
-    let adjusted_recursion_depth = if tcx.is_lang_item(internal(tcx, def_id), LangItem::DropInPlace)
-    {
-        // HACK: drop_in_place creates tight monomorphization loops. Give
-        // it more margin.
+    let adjusted_recursion_depth = if tcx.is_lang_item(internal(tcx, def_id), LangItem::DropGlue) {
+        // HACK: drop_glue creates tight monomorphization loops. Give it more margin.
         recursion_depth / 4
     } else {
         recursion_depth
@@ -556,7 +550,7 @@ fn visit_instance_use(
     }
 
     match instance.kind {
-        InstanceKind::Virtual { .. } | InstanceKind::Intrinsic => {
+        InstanceKind::Virtual { .. } | InstanceKind::Intrinsic | InstanceKind::LlvmIntrinsic => {
             if !is_direct_call {
                 bug!("{:?} being reified", instance);
             }
@@ -586,13 +580,10 @@ fn collect_alloc(tcx: TyCtxt, alloc_id: AllocId, output: &mut MonoItems) {
             trace!("collecting {:?} with {:#?}", alloc_id, alloc);
 
             let ptrs = &alloc.provenance.ptrs;
-            // avoid `ensure_sufficient_stack` in the common case of "no pointers"
             if !ptrs.is_empty() {
-                rustc_data_structures::stack::ensure_sufficient_stack(move || {
-                    for &prov in ptrs.iter().map(|(_, prov)| prov) {
-                        collect_alloc(tcx, prov.0, output);
-                    }
-                });
+                for &prov in ptrs.iter().map(|(_, prov)| prov) {
+                    collect_alloc(tcx, prov.0, output);
+                }
             }
         }
         GlobalAlloc::Function(instance) => {
@@ -627,7 +618,7 @@ fn collect_items_of_instance(cx: &Cx, instance: Instance) -> MonoItems {
         return used_items;
     }
 
-    let body = instance.body().unwrap();
+    let body = crate::context::instance_body(cx.tcx(), instance).unwrap();
 
     let mut collector = MirUsedCollector {
         cx,
@@ -718,7 +709,7 @@ fn collect_free_roots(cx: &Cx, mode: MonoItemCollectionStrategy) -> Vec<MonoItem
 // Find all root items in the given shader module.
 fn collect_shader_module_roots(
     cx: &Cx,
-    shader_mod: LocalModDefId,
+    shader_mod: LocalModId,
     mode: MonoItemCollectionStrategy,
 ) -> Vec<MonoItem> {
     let mut roots = MonoItems::new();
@@ -774,9 +765,9 @@ impl<'v> RootCollector<'_, 'v> {
 
                     // This type is impossible to instantiate, so we should not try to
                     // generate a `drop_in_place` instance for it.
-                    if self.cx.tcx().instantiate_and_check_impossible_predicates((
+                    if self.cx.tcx().instantiate_and_check_impossible_clauses((
                         id.owner_id.to_def_id(),
-                        ty::List::empty(),
+                        ty::GenericArgs::empty(),
                     )) {
                         return;
                     }
@@ -907,7 +898,7 @@ fn create_mono_items_for_default_impls(tcx: TyCtxt, item: hir::ItemId, output: &
     // consider higher-ranked predicates such as `for<'a> &'a mut [u8]: Copy` to
     // be trivially false. We must now check that the impl has no impossible-to-satisfy
     // predicates.
-    if tcx.instantiate_and_check_impossible_predicates((item.owner_id.to_def_id(), impl_args)) {
+    if tcx.instantiate_and_check_impossible_clauses((item.owner_id.to_def_id(), impl_args)) {
         return;
     }
 
@@ -945,7 +936,7 @@ fn create_mono_items_for_default_impls(tcx: TyCtxt, item: hir::ItemId, output: &
 ///
 /// These are all `shader_module` mod items with public visibility, and any non-public
 /// `shader_module` mod items for which there exists a compilation request inside the current crate.
-fn find_candidate_modules(cx: &Cx) -> IndexSet<LocalModDefId> {
+fn find_candidate_modules(cx: &Cx) -> IndexSet<LocalModId> {
     let mut modules = IndexSet::new();
 
     for (mod_id, ext) in &cx.hir_ext().mod_ext {
@@ -960,7 +951,7 @@ fn find_candidate_modules(cx: &Cx) -> IndexSet<LocalModDefId> {
 
     for shader_source_request in &cx.hir_ext().shader_requests {
         if let Some(local_id) = shader_source_request.shader_mod.as_local() {
-            modules.insert(LocalModDefId::new_unchecked(local_id));
+            modules.insert(LocalModId::new_unchecked(local_id));
         }
     }
 
@@ -970,11 +961,7 @@ fn find_candidate_modules(cx: &Cx) -> IndexSet<LocalModDefId> {
 fn collect_mono_items(
     cx: &Cx,
     strategy: MonoItemCollectionStrategy,
-) -> (
-    Vec<MonoItem>,
-    IndexMap<LocalModDefId, Vec<MonoItem>>,
-    UsageMap,
-) {
+) -> (Vec<MonoItem>, IndexMap<LocalModId, Vec<MonoItem>>, UsageMap) {
     debug!("collecting mono items");
 
     let tcx = cx.tcx();
@@ -1032,7 +1019,7 @@ fn collect_used<'tcx>(
 
 #[derive(Debug)]
 pub struct ShaderModuleCodegenUnit {
-    pub def_id: LocalModDefId,
+    pub def_id: LocalModId,
     pub items: IndexSet<MonoItem>,
 }
 
