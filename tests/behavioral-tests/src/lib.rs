@@ -44,6 +44,7 @@ mod ops;
 mod option;
 mod range;
 mod result;
+mod shader_io;
 mod slice;
 mod switch_int;
 mod unreachable_function_call;

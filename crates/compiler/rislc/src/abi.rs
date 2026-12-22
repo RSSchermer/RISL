@@ -30,6 +30,7 @@ pub fn provide(providers: &mut Providers) {
     fn adjust_fn_abi<'tcx>(
         tcx: TyCtxt<'tcx>,
         fn_abi: &'tcx FnAbi<'tcx, Ty<'tcx>>,
+        entry_point: bool,
     ) -> &'tcx FnAbi<'tcx, Ty<'tcx>> {
         let adjusted_arg_abi = |arg: &ArgAbi<'tcx, Ty<'tcx>>| {
             let mut arg = arg.clone();
@@ -50,6 +51,13 @@ pub fn provide(providers: &mut Providers) {
                 };
             }
 
+            if entry_point
+                && matches!(arg.mode, PassMode::Indirect { .. })
+                && matches!(arg.layout.ty.kind(), TyKind::Adt(def, _) if def.is_struct())
+            {
+                arg.mode = PassMode::Direct(ArgAttributes::new());
+            }
+
             arg
         };
 
@@ -68,7 +76,7 @@ pub fn provide(providers: &mut Providers) {
             .queries
             .fn_abi_of_fn_ptr)(tcx, query);
 
-        Ok(adjust_fn_abi(tcx, result?))
+        Ok(adjust_fn_abi(tcx, result?, false))
     };
 
     // Both paths use the base provider: attribute deduction reruns native ABI sanity checks,
@@ -78,7 +86,12 @@ pub fn provide(providers: &mut Providers) {
             .queries
             .fn_abi_of_instance_no_deduced_attrs)(tcx, query);
 
-        Ok(adjust_fn_abi(tcx, result?))
+        let attrs =
+            crate::attr::collect_risl_attributes(tcx, tcx.get_all_attrs(query.value.0.def_id()));
+        let entry_point =
+            attrs.compute.is_some() || attrs.vertex.is_some() || attrs.fragment.is_some();
+
+        Ok(adjust_fn_abi(tcx, result?, entry_point))
     };
     providers.queries.fn_abi_of_instance_raw =
         providers.queries.fn_abi_of_instance_no_deduced_attrs;

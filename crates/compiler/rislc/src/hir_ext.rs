@@ -216,6 +216,7 @@ pub enum ShaderIOBinding {
     LocalInvocationId,
     LocalInvocationIndex,
     GlobalInvocationId,
+    GlobalInvocationIndex,
     WorkgroupId,
     NumWorkgroups,
     Location {

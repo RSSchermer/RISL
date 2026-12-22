@@ -156,7 +156,7 @@ impl WgslModuleWriter {
     }
 
     pub fn write(mut self, cx: Context) -> String {
-        self.write_required_language_extensions();
+        self.write_required_language_extensions(cx);
         self.write_struct_decls(cx);
         self.write_constant_bindings(cx);
         self.write_uniform_bindings(cx);
@@ -167,10 +167,33 @@ impl WgslModuleWriter {
         self.w
     }
 
-    fn write_required_language_extensions(&mut self) {
+    fn write_required_language_extensions(&mut self, cx: Context) {
         // TODO: add 'uniform_buffer_standard_layout' when both naga and tint support it
         self.w.push_str("requires pointer_composite_access;");
         self.write_newline();
+
+        // TODO: remove this check and unconditionally require the linear_indexing extension once
+        // naga supports it.
+        let uses_linear_indexing = cx.module.entry_points.iter().any(|(function, _)| {
+            cx.module.fn_sigs[function]
+                .args
+                .iter()
+                .any(|arg| arg.shader_io_binding == Some(ShaderIOBinding::GlobalInvocationIndex))
+        }) || cx.used_structs.iter().any(|ty| {
+            if let TypeKind::Struct(data) = &*cx.module.ty.kind(*ty) {
+                data.fields
+                    .iter()
+                    .any(|field| field.io_binding == Some(ShaderIOBinding::GlobalInvocationIndex))
+            } else {
+                false
+            }
+        });
+
+        if uses_linear_indexing {
+            self.w.push_str("requires linear_indexing;");
+            self.write_newline();
+        }
+
         self.write_newline();
     }
 
@@ -378,6 +401,9 @@ impl WgslModuleWriter {
             }
             ShaderIOBinding::GlobalInvocationId => {
                 self.w.push_str("@builtin(global_invocation_id)")
+            }
+            ShaderIOBinding::GlobalInvocationIndex => {
+                self.w.push_str("@builtin(global_invocation_index)")
             }
             ShaderIOBinding::WorkgroupId => self.w.push_str("@builtin(workgroup_id)"),
             ShaderIOBinding::NumWorkgroups => self.w.push_str("@builtin(num_workgroups)"),

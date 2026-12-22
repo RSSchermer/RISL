@@ -506,6 +506,7 @@ pub enum ShaderIOBinding {
         blend_src: Option<BlendSrc>,
         interpolation: Option<Interpolation>,
     },
+    GlobalInvocationIndex,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Debug)]

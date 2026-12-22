@@ -190,6 +190,7 @@ fn try_maybe_shader_io_binding(
         BuiltinName::LocalInvocationId => ShaderIOBinding::LocalInvocationId,
         BuiltinName::LocalInvocationIndex => ShaderIOBinding::LocalInvocationIndex,
         BuiltinName::GlobalInvocationId => ShaderIOBinding::GlobalInvocationId,
+        BuiltinName::GlobalInvocationIndex => ShaderIOBinding::GlobalInvocationIndex,
         BuiltinName::WorkgroupId => ShaderIOBinding::WorkgroupId,
         BuiltinName::NumWorkgroups => ShaderIOBinding::NumWorkgroups,
     }))

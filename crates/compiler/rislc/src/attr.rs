@@ -482,6 +482,7 @@ pub enum BuiltinName {
     LocalInvocationId,
     LocalInvocationIndex,
     GlobalInvocationId,
+    GlobalInvocationIndex,
     WorkgroupId,
     NumWorkgroups,
 }
@@ -501,6 +502,7 @@ fn expect_builtin_name(
         "local_invocation_id" => Some(BuiltinName::LocalInvocationId),
         "local_invocation_index" => Some(BuiltinName::LocalInvocationIndex),
         "global_invocation_id" => Some(BuiltinName::GlobalInvocationId),
+        "global_invocation_index" => Some(BuiltinName::GlobalInvocationIndex),
         "workgroup_id" => Some(BuiltinName::WorkgroupId),
         "num_workgroups" => Some(BuiltinName::NumWorkgroups),
         _ => None,

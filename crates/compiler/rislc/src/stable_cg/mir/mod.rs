@@ -3,7 +3,7 @@ use std::{io, iter};
 
 use bit_set::BitSet;
 use bit_vec::BitVec;
-use rustc_public::abi::{FnAbi, PassMode};
+use rustc_public::abi::{FnAbi, PassMode, ValueRepr};
 use rustc_public::mir::mono::Instance;
 use rustc_public::mir::{BasicBlockIdx, Body, Local, LocalDecl};
 use rustc_public::ty::{RigidTy, TyKind};
@@ -325,7 +325,9 @@ fn arg_local_refs<'a, Bx: BuilderMethods<'a>>(
 
             idx += 1;
 
-            if !needs_alloca.contains(local) {
+            if !needs_alloca.contains(local)
+                && !matches!(arg.layout.shape().value_repr, ValueRepr::Aggregate { .. })
+            {
                 let local = |op| LocalRef::Operand(op);
 
                 match arg.mode {

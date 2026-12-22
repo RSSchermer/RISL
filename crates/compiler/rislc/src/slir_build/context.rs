@@ -77,6 +77,7 @@ fn shader_io_binding_to_slir(shader_io_binding: ShaderIOBinding) -> slir::Shader
         ShaderIOBinding::LocalInvocationId => slir::ShaderIOBinding::LocalInvocationId,
         ShaderIOBinding::LocalInvocationIndex => slir::ShaderIOBinding::LocalInvocationIndex,
         ShaderIOBinding::GlobalInvocationId => slir::ShaderIOBinding::GlobalInvocationId,
+        ShaderIOBinding::GlobalInvocationIndex => slir::ShaderIOBinding::GlobalInvocationIndex,
         ShaderIOBinding::WorkgroupId => slir::ShaderIOBinding::WorkgroupId,
         ShaderIOBinding::NumWorkgroups => slir::ShaderIOBinding::NumWorkgroups,
         ShaderIOBinding::Location {
@@ -689,6 +690,30 @@ impl<'a, 'tcx> CodegenContext<'a, 'tcx> {
         ty
     }
 
+    fn scalar_shader_io_binding(&self, layout: &TyAndLayout) -> Option<ShaderIOBinding> {
+        if !matches!(layout.layout.value_repr, ValueRepr::Scalar(_)) {
+            return None;
+        }
+
+        let TyKind::RigidTy(RigidTy::Adt(def, _)) = layout.ty.kind() else {
+            return None;
+        };
+
+        if !def.kind().is_struct() {
+            return None;
+        }
+
+        let fields = def.variant(VariantIdx::to_val(0))?.fields();
+
+        let [field] = fields.as_slice() else {
+            return None;
+        };
+
+        let id = internal(self.rcx.tcx(), field.def_id()).as_local()?;
+
+        self.rcx.hir_ext().field_ext.get(&id)?.shader_io_binding
+    }
+
     fn register_struct(
         &self,
         shape: &abi::LayoutShape,
@@ -962,10 +987,18 @@ impl<'a, 'tcx> PreDefineCodegenMethods for CodegenContext<'a, 'tcx> {
             match arg.mode {
                 PassMode::Ignore => {}
                 PassMode::Direct(_) => {
-                    let ty = self.ty_and_layout_resolve(&TyAndLayout {
+                    let layout = TyAndLayout {
                         ty: arg.ty,
                         layout: arg.layout.shape(),
-                    });
+                    };
+
+                    let binding = if self.module.borrow().entry_points.is_entry_point(function) {
+                        binding.or_else(|| self.scalar_shader_io_binding(&layout))
+                    } else {
+                        binding
+                    };
+
+                    let ty = self.ty_and_layout_resolve(&layout);
 
                     args.push(slir::FnArg {
                         ty,
