@@ -1020,17 +1020,26 @@ impl WgslModuleWriter {
 
     fn should_inline(&mut self, cx: Context, local_binding: LocalBinding) -> bool {
         if let LocalBindingKind::ExprBinding(stmt) = cx.scf[local_binding].kind() {
-            // We currently inline expressions that are used only once. We exclude `load`
+            let expression = cx.scf[*stmt].expect_expr_binding().expression().kind();
+
+            if let ExpressionKind::OpElementPtr(op) = expression {
+                let pointee_ty = cx.module.ty.kind(cx.scf[op.ptr()].ty()).expect_ptr();
+
+                // WGSL does not allow pointers to vector components, so inline these into their
+                // loads and stores even when the pointer is used more than once. This will cause
+                // the reference and dereference operations to cancel out, so the final WGSL we
+                // generate does not contain pointers to vector elements.
+                if cx.module.ty.kind(pointee_ty).is_vector() {
+                    return true;
+                }
+            }
+
+            // Otherwise, we only inline expressions that are used once. We exclude `load`
             // expressions, as inlining loads runs the risk of accidental load-store reordering. A
             // more advanced analysis that accounts for aliasing stores would be required to safely
             // inline loads.
 
-            cx.local_binding_use_counts[local_binding] < 2
-                && !cx.scf[*stmt]
-                    .expect_expr_binding()
-                    .expression()
-                    .kind()
-                    .is_op_load()
+            cx.local_binding_use_counts[local_binding] < 2 && !expression.is_op_load()
         } else {
             false
         }
