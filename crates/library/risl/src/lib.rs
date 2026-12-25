@@ -13,11 +13,12 @@
 #![cfg_attr(rislc, rislc::core_shim_crate)]
 extern crate core;
 
+pub mod matrix;
 pub mod mem;
 pub mod num;
-pub mod primitive;
 pub mod resource;
 pub mod smi;
+pub mod vector;
 pub mod workgroup;
 
 #[doc(hidden)]
@@ -30,11 +31,12 @@ pub use risl_macros::gpu;
 
 pub mod prelude {
     pub use super::gpu;
+    pub use super::matrix::*;
     pub use super::mem::{Storage, StorageMut, Uniform, Workgroup};
     pub use super::num::F32Ext;
-    pub use super::primitive::*;
     pub use super::resource::{Resource, resource};
     pub use super::shader::{compute, fragment, shader_io, shader_module, vertex};
+    pub use super::vector::*;
     pub use super::workgroup::workgroup_shared;
 }
 

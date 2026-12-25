@@ -6,7 +6,7 @@ use behavioral_tests_macros::test_runner;
 use empa::abi;
 use futures::FutureExt;
 use risl::gpu;
-use risl::primitive::vec3_f32;
+use risl::vector::vec3_f32;
 
 #[derive(Copy, Clone, abi::Sized, PartialEq, Default, Debug)]
 #[gpu]
