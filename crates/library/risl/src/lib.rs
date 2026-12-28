@@ -35,7 +35,7 @@ pub mod prelude {
     pub use super::mem::{Storage, StorageMut, Uniform, Workgroup};
     pub use super::num::F32Ext;
     pub use super::resource::{Resource, resource};
-    pub use super::shader::{compute, fragment, shader_io, shader_module, vertex};
+    pub use super::shader::{compute, fragment, shader_io, shader_module, vertex, workgroup_size};
     pub use super::vector::*;
     pub use super::workgroup::workgroup_shared;
 }
@@ -43,5 +43,6 @@ pub mod prelude {
 pub mod shader {
     pub use risl_macros::{
         compute, fragment, shader_io, shader_module, shader_module_interface, shader_wgsl, vertex,
+        workgroup_size,
     };
 }

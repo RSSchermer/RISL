@@ -24,7 +24,8 @@ mod shader {
     #[resource(group = 0, binding = 0)]
     static RESULT: StorageMut<[[u32; 4]]>;
 
-    #[compute(x = 2, y = 2, z = 2)]
+    #[compute]
+    #[workgroup_size(x = 2, y = 2, z = 2)]
     fn main(
         #[builtin(global_invocation_id)] id: vec3_u32,
         #[builtin(local_invocation_index)] local_index: u32,

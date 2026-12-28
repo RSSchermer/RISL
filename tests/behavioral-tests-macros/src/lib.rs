@@ -311,6 +311,7 @@ pub fn test_runner(macro_input: TokenStream) -> TokenStream {
             static RESULT: StorageMut<#result_ty>;
 
             #[compute]
+            #[workgroup_size]
             fn main() {
                 #shader_body
             }

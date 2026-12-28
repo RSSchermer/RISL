@@ -342,7 +342,8 @@ mod square_values {
     #[resource(group = 0, binding = 0)]
     static VALUES: StorageMut<[u32]>;
 
-    #[compute(x = 265, y = 1, z = 1)]
+    #[compute]
+    #[workgroup_size(x = 265, y = 1, z = 1)]
     fn main(#[builtin(global_invocation_index)] index: u32) {
         unsafe {
             // SAFETY: each GPU thread will access a unique value (or no value if the index is out of bounds)            
@@ -649,8 +650,24 @@ A compute entry-point may not specify a return type.
 
 The corresponding context type for compute entry-points is `risl::context::ComputeContext`.
 
-TODO: refactor compute entry-points to not specify workgroup size as part of the `compute` attribute, but through a
-separate `workgroup_size` attribute.
+A compute entry-point function marked with the `compute` attribute may additionally declare a `workgroup_size` 
+attribute. This attribute is backed by the `risl::shader::workgroup_size` attribute macro and re-exported by 
+`risl::prelude`. It may be used to specify the workgroup dimensions for the compute dispatch. It takes three optional 
+named `x`, `y`, and `z` parameters which, when specified, must be positive integer literals. If a parameter is omitted, 
+it defaults to `1`. Omitting the `workgroup_size` attribute entirely, will result in all three workgroup dimensions 
+defaulting to `1`.
+
+Example:
+
+```rust
+use risl::prelude::*;
+
+#[compute]
+#[workgroup_size(x = 64)] // Equivalent to #[workgroup_size(x = 64, y = 1, z = 1)]
+fn main() {
+    
+}
+```
 
 #### Vertex entry-point functions
 

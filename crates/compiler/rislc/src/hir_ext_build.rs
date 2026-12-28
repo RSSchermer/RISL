@@ -304,6 +304,15 @@ impl<'a, 'tcx> Locator<'a, 'tcx> {
     }
 
     fn visit_item_fn(&mut self, item: &Item<'tcx>, attrs: &Attributes) {
+        if let Some(attr) = &attrs.workgroup_size
+            && attrs.compute.is_none()
+        {
+            self.tcx.dcx().span_err(
+                attr.span,
+                "the `workgroup_size` attribute can only be used on `compute` entry-points",
+            );
+        }
+
         let count = [
             attrs.gpu.is_some(),
             attrs.compute.is_some(),
@@ -356,16 +365,27 @@ impl<'a, 'tcx> Locator<'a, 'tcx> {
         }
 
         if let Some(attr) = &attrs.compute {
+            let workgroup_size = attrs
+                .workgroup_size
+                .as_ref()
+                .map(|attr| WorkgroupSize {
+                    x: attr.workgroup_size.0,
+                    y: attr.workgroup_size.1,
+                    z: attr.workgroup_size.2,
+                    span: attr.span,
+                })
+                .unwrap_or(WorkgroupSize {
+                    x: 1,
+                    y: 1,
+                    z: 1,
+                    span: attr.span,
+                });
+
             self.hir_ext.fn_ext.insert(
                 def_id,
                 EntryPoint {
                     name: item.expect_fn().0.name,
-                    kind: EntryPointKind::Compute(WorkgroupSize {
-                        x: attr.workgroup_size.0,
-                        y: attr.workgroup_size.1,
-                        z: attr.workgroup_size.2,
-                        span: attr.span,
-                    }),
+                    kind: EntryPointKind::Compute(workgroup_size),
                 }
                 .into(),
             );

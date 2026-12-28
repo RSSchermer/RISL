@@ -5,16 +5,15 @@ use std::path::PathBuf;
 
 use proc_macro::TokenStream;
 
-mod compute;
-mod fragment;
+mod entry_point;
 mod gpu;
 mod impl_mat_mul;
 mod resource;
 mod shader_codegen_request;
 mod shader_io;
 mod shader_module;
-mod vertex;
 mod workgroup_shared;
+mod workgroup_size;
 
 fn is_rislc_pass() -> bool {
     env::var("IS_RISLC_PASS").is_ok()
@@ -28,12 +27,12 @@ fn risl_shader_request_lookup() -> PathBuf {
 
 #[proc_macro_attribute]
 pub fn compute(attr: TokenStream, item: TokenStream) -> TokenStream {
-    compute::expand_attribute(attr, item)
+    entry_point::expand_attribute(attr, item, "compute")
 }
 
 #[proc_macro_attribute]
 pub fn fragment(attr: TokenStream, item: TokenStream) -> TokenStream {
-    fragment::expand_attribute(attr, item)
+    entry_point::expand_attribute(attr, item, "fragment")
 }
 
 #[proc_macro_attribute]
@@ -68,12 +67,17 @@ pub fn shader_wgsl(input: TokenStream) -> TokenStream {
 
 #[proc_macro_attribute]
 pub fn vertex(attr: TokenStream, item: TokenStream) -> TokenStream {
-    vertex::expand_attribute(attr, item)
+    entry_point::expand_attribute(attr, item, "vertex")
 }
 
 #[proc_macro_attribute]
 pub fn workgroup_shared(attr: TokenStream, item: TokenStream) -> TokenStream {
     workgroup_shared::expand_attribute(attr, item)
+}
+
+#[proc_macro_attribute]
+pub fn workgroup_size(attr: TokenStream, item: TokenStream) -> TokenStream {
+    workgroup_size::expand_attribute(attr, item)
 }
 
 /// Helper macro for generating matrix multiplication implementations.

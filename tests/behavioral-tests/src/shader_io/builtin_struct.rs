@@ -32,7 +32,8 @@ mod shader {
         local_index: u32,
     }
 
-    #[compute(x = 2, y = 2, z = 2)]
+    #[compute]
+    #[workgroup_size(x = 2, y = 2, z = 2)]
     fn main(input: Input) {
         let id = input.id;
         let index = id.0 + id.1 * 4 + id.2 * 4 * 2;

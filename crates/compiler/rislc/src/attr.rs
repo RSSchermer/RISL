@@ -364,18 +364,36 @@ impl Attr for AttrOverrideRequired {
 /// Decorates `fn` items (that must be owned by a `mod` with the `#[shader_module]` attribute) to
 /// indicate that the function may be used as a "compute" shader entry-point.
 ///
-/// Takes 3 arguments for the x, y and z dimensions of the workgroup thread grid.
-///
 /// See also [risl::compute].
 #[derive(Debug)]
 pub struct AttrCompute {
-    pub workgroup_size: (u32, u32, u32),
     pub span: Span,
 }
 
 impl Attr for AttrCompute {
+    impl_attr_from_ast_no_args!(AttrCompute, "compute");
+
+    fn valid_target(&self, target: &Target) -> bool {
+        match target {
+            Target::Fn => true,
+            _ => false,
+        }
+    }
+}
+
+/// Decorates compute entry-point functions to set the x, y and z dimensions of the workgroup
+/// thread grid.
+///
+/// See also [risl::shader::workgroup_size].
+#[derive(Debug)]
+pub struct AttrWorkgroupSize {
+    pub workgroup_size: (u32, u32, u32),
+    pub span: Span,
+}
+
+impl Attr for AttrWorkgroupSize {
     fn try_from_ast(tcx: TyCtxt<'_>, attr: &AttrItem) -> Result<Option<Self>, ErrorGuaranteed> {
-        if attr_matches_name(attr, "compute") {
+        if attr_matches_name(attr, "workgroup_size") {
             if let Some(meta_item_list) = meta_item_list(attr)
                 && meta_item_list.len() == 3
             {
@@ -383,7 +401,7 @@ impl Attr for AttrCompute {
                 let y = expect_u32(tcx, &meta_item_list[1])?;
                 let z = expect_u32(tcx, &meta_item_list[2])?;
 
-                return Ok(Some(AttrCompute {
+                return Ok(Some(AttrWorkgroupSize {
                     workgroup_size: (x, y, z),
                     span: attr.span,
                 }));
@@ -391,7 +409,7 @@ impl Attr for AttrCompute {
 
             return Err(tcx.dcx().span_err(
                 attr.span,
-                "the `workgroup_size` attribute expects at least one and at most three arguments",
+                "the `workgroup_size` attribute expects three arguments",
             ));
         }
 
@@ -766,6 +784,7 @@ register_attributes!(
     override_id => AttrOverrideId,
     override_required => AttrOverrideRequired,
     compute => AttrCompute,
+    workgroup_size => AttrWorkgroupSize,
     vertex => AttrVertex,
     fragment => AttrFragment,
     location => AttrLocation,
