@@ -100,7 +100,7 @@ macro_rules! impl_attr_from_ast_single_int_arg {
                 {
                     return Ok(Some($T {
                         $field: expect_u32(tcx, &meta_item_list[0])?,
-                        span: Default::default(),
+                        span: attr.span,
                     }));
                 }
 
@@ -124,7 +124,7 @@ macro_rules! impl_attr_from_ast_single_string_arg {
                 {
                     return Ok(Some($T {
                         $field: expect_string(tcx, &meta_item_list[0])?,
-                        span: Default::default(),
+                        span: attr.span,
                     }));
                 }
 
@@ -691,7 +691,7 @@ impl Attr for AttrInterpolate {
                 return Ok(Option::from(AttrInterpolate {
                     type_name,
                     sampling_name,
-                    span: Default::default(),
+                    span: attr.span,
                 }));
             }
 
