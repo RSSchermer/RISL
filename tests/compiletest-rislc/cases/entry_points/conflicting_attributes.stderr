@@ -1,38 +1,53 @@
 error: the `gpu`, `compute`, `vertex` and `fragment` attributes are mutually exclusive
-  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/conflicting_attributes.rs:11:5
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/conflicting_attributes.rs:17:5
    |
-11 |     fn gpu_compute() {}
+17 |     fn gpu_compute() {}
    |     ^^^^^^^^^^^^^^^^^^^
 
 error: the `gpu`, `compute`, `vertex` and `fragment` attributes are mutually exclusive
-  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/conflicting_attributes.rs:16:5
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/conflicting_attributes.rs:22:5
    |
-16 |     fn gpu_vertex() {}
-   |     ^^^^^^^^^^^^^^^^^^
-
-error: the `gpu`, `compute`, `vertex` and `fragment` attributes are mutually exclusive
-  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/conflicting_attributes.rs:21:5
-   |
-21 |     fn gpu_fragment() {}
-   |     ^^^^^^^^^^^^^^^^^^^^
-
-error: the `gpu`, `compute`, `vertex` and `fragment` attributes are mutually exclusive
-  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/conflicting_attributes.rs:26:5
-   |
-26 |     fn compute_vertex() {}
-   |     ^^^^^^^^^^^^^^^^^^^^^^
+22 | /     fn gpu_vertex() -> VertexOutput {
+23 | |
+24 | |         VertexOutput {
+25 | |             position: vec4_f32(0.0, 0.0, 0.0, 1.0),
+26 | |         }
+27 | |     }
+   | |_____^
 
 error: the `gpu`, `compute`, `vertex` and `fragment` attributes are mutually exclusive
   --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/conflicting_attributes.rs:31:5
    |
-31 |     fn compute_fragment() {}
-   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+31 |     fn gpu_fragment() {}
+   |     ^^^^^^^^^^^^^^^^^^^^
 
 error: the `gpu`, `compute`, `vertex` and `fragment` attributes are mutually exclusive
   --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/conflicting_attributes.rs:36:5
    |
-36 |     fn vertex_fragment() {}
-   |     ^^^^^^^^^^^^^^^^^^^^^^^
+36 | /     fn compute_vertex() -> VertexOutput {
+37 | |
+38 | |         VertexOutput {
+39 | |             position: vec4_f32(0.0, 0.0, 0.0, 1.0),
+40 | |         }
+41 | |     }
+   | |_____^
+
+error: the `gpu`, `compute`, `vertex` and `fragment` attributes are mutually exclusive
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/conflicting_attributes.rs:45:5
+   |
+45 |     fn compute_fragment() {}
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `gpu`, `compute`, `vertex` and `fragment` attributes are mutually exclusive
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/conflicting_attributes.rs:50:5
+   |
+50 | /     fn vertex_fragment() -> VertexOutput {
+51 | |
+52 | |         VertexOutput {
+53 | |             position: vec4_f32(0.0, 0.0, 0.0, 1.0),
+54 | |         }
+55 | |     }
+   | |_____^
 
 error: aborting due to 6 previous errors
 

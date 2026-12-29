@@ -6,6 +6,12 @@ use risl::prelude::*;
 mod shader {
     use risl::prelude::*;
 
+    #[shader_io]
+    struct VertexOutput {
+        #[builtin(position)]
+        position: vec4_f32,
+    }
+
     #[gpu]
     #[compute]
     fn gpu_compute() {}
@@ -13,8 +19,12 @@ mod shader {
 
     #[gpu]
     #[vertex]
-    fn gpu_vertex() {}
-    //~^ ERROR: the `gpu`, `compute`, `vertex` and `fragment` attributes are mutually exclusive
+    fn gpu_vertex() -> VertexOutput {
+        //~^ ERROR: the `gpu`, `compute`, `vertex` and `fragment` attributes are mutually exclusive
+        VertexOutput {
+            position: vec4_f32(0.0, 0.0, 0.0, 1.0),
+        }
+    }
 
     #[gpu]
     #[fragment]
@@ -23,8 +33,12 @@ mod shader {
 
     #[compute]
     #[vertex]
-    fn compute_vertex() {}
-    //~^ ERROR: the `gpu`, `compute`, `vertex` and `fragment` attributes are mutually exclusive
+    fn compute_vertex() -> VertexOutput {
+        //~^ ERROR: the `gpu`, `compute`, `vertex` and `fragment` attributes are mutually exclusive
+        VertexOutput {
+            position: vec4_f32(0.0, 0.0, 0.0, 1.0),
+        }
+    }
 
     #[compute]
     #[fragment]
@@ -33,8 +47,12 @@ mod shader {
 
     #[vertex]
     #[fragment]
-    fn vertex_fragment() {}
-    //~^ ERROR: the `gpu`, `compute`, `vertex` and `fragment` attributes are mutually exclusive
+    fn vertex_fragment() -> VertexOutput {
+        //~^ ERROR: the `gpu`, `compute`, `vertex` and `fragment` attributes are mutually exclusive
+        VertexOutput {
+            position: vec4_f32(0.0, 0.0, 0.0, 1.0),
+        }
+    }
 
     #[gpu]
     fn gpu_only() {}
@@ -43,7 +61,11 @@ mod shader {
     fn compute_only() {}
 
     #[vertex]
-    fn vertex_only() {}
+    fn vertex_only() -> VertexOutput {
+        VertexOutput {
+            position: vec4_f32(0.0, 0.0, 0.0, 1.0),
+        }
+    }
 
     #[fragment]
     fn fragment_only() {}
