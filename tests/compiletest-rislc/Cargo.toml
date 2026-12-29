@@ -1,0 +1,20 @@
+[package]
+name = "compiletest-rislc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[[test]]
+name = "ui"
+harness = false
+
+[dependencies]
+risl = { workspace = true }
+
+[dev-dependencies]
+ui_test = { workspace = true }

@@ -58,6 +58,19 @@ cargo xtask run-rustc-compiletests
 Pass an optional filename substring to select cases. Use `--bless` only to deliberately update
 diagnostic snapshots, review the resulting diffs, and rerun without it.
 
+### RISL Diagnostic Tests
+
+`tests/compiletest-rislc` uses the same `ui_test` annotations and diagnostic snapshots for invalid
+RISL programs. This command rebuilds `rislc`, host-compiles the runner, and uses that fresh compiler
+for cases and their dependencies; it does not require a GPU:
+
+```bash
+cargo xtask run-rislc-compiletests
+```
+
+Pass an optional filename substring to select cases. Use `--bless` only to deliberately update
+diagnostic snapshots, review the resulting diffs, and rerun without it.
+
 ### Behavioral Tests
 
 This project defines a suite of behavioral tests that verify the correctness of the compiler's

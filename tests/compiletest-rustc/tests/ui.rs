@@ -20,8 +20,7 @@ fn main() -> ui_test::Result<()> {
         .args
         .extend(["--emit=metadata".into(), "--check-cfg=cfg(rislc)".into()]);
 
-    // Explicitly set certain environment variables to ensure these tests always compile with
-    // regular rustc, even if the parent command was run with different flags.
+    // Reset inherited compiler overrides, wrappers, and flags to a controlled baseline.
     config.program.envs = [
         ("RUSTC", "rustc"),
         ("RUSTC_WRAPPER", ""),
@@ -33,7 +32,7 @@ fn main() -> ui_test::Result<()> {
     .map(|(key, value)| (key.into(), Some(value.into())))
     .collect();
 
-    // Keep ui_test artifacts separate from ordinary builds.
+    // Keep ui_test artifacts separate from ordinary build artifacts.
     config.out_dir = std::env::var_os("CARGO_TARGET_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| workspace_dir.join("target"))
@@ -64,8 +63,8 @@ fn main() -> ui_test::Result<()> {
         .args
         .extend(["--lib".into(), "--locked".into()]);
 
-    // Make sure that we apply the environment variable overrides we set for test case building are
-    // also used when building the dependencies.
+    // Make sure that the environment variable overrides we set for test case building are also used
+    // when building the dependencies.
     dependencies.program.envs = config.program.envs.clone();
 
     config

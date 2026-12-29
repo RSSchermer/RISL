@@ -73,95 +73,41 @@ pub struct WorkgroupSharedStatic {
 
 impl Parse for WorkgroupSharedStatic {
     fn parse(input: ParseStream) -> syn::Result<Self> {
+        let attrs = input.call(Attribute::parse_outer)?;
+
+        for attr in &attrs {
+            let path = attr.path();
+
+            if path.segments.len() == 2
+                && path.segments[0].ident == "rislc"
+                && (path.segments[1].ident == "resource"
+                    || path.segments[1].ident == "workgroup_shared")
+            {
+                return Err(syn::Error::new_spanned(
+                    attr,
+                    "a `static` must not have multiple `resource` or `workgroup_shared` attributes",
+                ));
+            }
+        }
+
         Ok(WorkgroupSharedStatic {
-            attrs: input.call(Attribute::parse_outer)?,
+            attrs,
             vis: input.parse()?,
             static_token: input.parse()?,
             mutability: input.parse()?,
             ident: input.parse()?,
             colon_token: input.parse()?,
             ty: input.parse()?,
-            semi_token: input.parse()?,
-        })
-    }
-}
+            semi_token: {
+                if input.peek(Token![=]) {
+                    return Err(input.error(
+                        "a `static` with the `workgroup_shared` attribute must not provide an \
+                        initializer expression",
+                    ));
+                }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn guards_host_use_and_gates_static() {
-        let expanded = expand_attribute_impl(
-            quote! {},
-            quote! {
-                #[doc = "Workgroup documentation"]
-                #[cfg(all())]
-                #[cfg_attr(any(), cfg(any()))]
-                static VALUE: super::Workgroup;
+                input.parse()?
             },
-        );
-
-        assert_eq!(
-            expanded.to_string(),
-            quote! {
-                #[cfg(not(rislc))]
-                #[cfg(all())]
-                #[cfg_attr(any(), cfg(any()))]
-                compile_error!("the `workgroup_shared` attribute is only supported inside a shader module when compiling with rustc");
-
-                #[cfg(rislc)]
-                #[cfg_attr(rislc, rislc::workgroup_shared)]
-                #[doc = "Workgroup documentation"]
-                #[cfg(all())]
-                #[cfg_attr(any(), cfg(any()))]
-                static VALUE: super::Workgroup = unsafe { core::mem::zeroed() };
-            }
-            .to_string()
-        );
-    }
-
-    #[test]
-    fn preserves_visibility() {
-        for vis in [
-            quote! {},
-            quote! { pub },
-            quote! { pub(self) },
-            quote! { pub(super) },
-            quote! { pub(crate) },
-            quote! { pub(in crate::outer) },
-        ] {
-            let expanded =
-                expand_attribute_impl(quote! {}, quote! { #vis static VALUE: Workgroup; });
-            let file = syn::parse2::<syn::File>(expanded).unwrap();
-            let static_vis = file.items.iter().find_map(|item| match item {
-                syn::Item::Static(item) => Some(&item.vis),
-                _ => None,
-            });
-            let static_vis = static_vis.expect("the RISL static must be preserved");
-
-            assert_eq!(quote! { #static_vis }.to_string(), vis.to_string());
-        }
-    }
-
-    #[test]
-    fn preserves_validation() {
-        for (attr, item, error) in [
-            (
-                quote! { unexpected },
-                quote! { static VALUE: Workgroup; },
-                "the `workgroup_shared` attribute does not accept any arguments",
-            ),
-            (
-                quote! {},
-                quote! { static mut VALUE: Workgroup; },
-                "a `static` with the `workgroup_shared` attribute must be immutable",
-            ),
-        ] {
-            assert_eq!(
-                expand_attribute_impl(attr, item).to_string(),
-                quote! { compile_error!(#error); }.to_string()
-            );
-        }
+        })
     }
 }

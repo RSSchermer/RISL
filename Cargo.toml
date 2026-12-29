@@ -12,6 +12,7 @@ members = [
     "crates/slir-explorer",
     "tests/behavioral-tests",
     "tests/behavioral-tests-macros",
+    "tests/compiletest-rislc",
     "tests/compiletest-rustc",
     "tests/examples/builtin_vec",
     "tests/examples/external_shader_request",

@@ -1,0 +1,34 @@
+error: a `static` must not have multiple `resource` or `workgroup_shared` attributes
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/conflicting_attributes.rs:22:5
+   |
+22 |     #[workgroup_shared]
+   |     ^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `workgroup_shared` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: a `static` must not have multiple `resource` or `workgroup_shared` attributes
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/conflicting_attributes.rs:17:5
+   |
+17 |     #[resource(group = 0, binding = 2)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `resource` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: a `static` must not have multiple `resource` or `workgroup_shared` attributes
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/conflicting_attributes.rs:12:5
+   |
+12 |     #[workgroup_shared]
+   |     ^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `workgroup_shared` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: a `static` must not have multiple `resource` or `workgroup_shared` attributes
+ --> $WORKSPACE/tests/compiletest-rislc/cases/statics/conflicting_attributes.rs:7:5
+  |
+7 |     #[resource(group = 0, binding = 0)]
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `resource` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 4 previous errors
+

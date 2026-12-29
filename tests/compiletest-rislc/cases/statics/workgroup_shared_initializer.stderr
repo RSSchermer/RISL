@@ -1,0 +1,8 @@
+error: a `static` with the `workgroup_shared` attribute must not provide an initializer expression
+ --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_shared_initializer.rs:8:34
+  |
+8 |     static VALUE: Workgroup<u32> = unsafe { core::mem::zeroed() };
+  |                                  ^
+
+error: aborting due to 1 previous error
+

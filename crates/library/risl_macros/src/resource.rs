@@ -89,7 +89,10 @@ fn expand_attribute_impl(
     quote! {
         #[cfg(not(rislc))]
         #(#cfg_attrs)*
-        compile_error!("the `resource` attribute is only supported inside a shader module when compiling with rustc");
+        compile_error!(
+            "the `resource` attribute is only supported inside a shader module when compiling with \
+            rustc"
+        );
 
         #[cfg(rislc)]
         #[cfg_attr(rislc, rislc::resource(#group, #binding))]
@@ -115,15 +118,41 @@ pub struct BufferBoundStatic {
 
 impl Parse for BufferBoundStatic {
     fn parse(input: ParseStream) -> syn::Result<Self> {
+        let attrs = input.call(Attribute::parse_outer)?;
+
+        for attr in &attrs {
+            let path = attr.path();
+
+            if path.segments.len() == 2
+                && path.segments[0].ident == "rislc"
+                && (path.segments[1].ident == "resource"
+                    || path.segments[1].ident == "workgroup_shared")
+            {
+                return Err(syn::Error::new_spanned(
+                    attr,
+                    "a `static` must not have multiple `resource` or `workgroup_shared` attributes",
+                ));
+            }
+        }
+
         Ok(BufferBoundStatic {
-            attrs: input.call(Attribute::parse_outer)?,
+            attrs,
             vis: input.parse()?,
             static_token: input.parse()?,
             mutability: input.parse()?,
             ident: input.parse()?,
             colon_token: input.parse()?,
             ty: input.parse()?,
-            semi_token: input.parse()?,
+            semi_token: {
+                if input.peek(Token![=]) {
+                    return Err(input.error(
+                        "a `static` with the `resource` attribute must not provide an initializer \
+                        expression",
+                    ));
+                }
+
+                input.parse()?
+            },
         })
     }
 }

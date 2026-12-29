@@ -1,0 +1,8 @@
+error: a `static` with the `resource` attribute must not provide an initializer expression
+ --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_initializer.rs:8:32
+  |
+8 |     static VALUE: Uniform<u32> = unsafe { core::mem::zeroed() };
+  |                                ^
+
+error: aborting due to 1 previous error
+
