@@ -1,4 +1,4 @@
-error: the `workgroup_shared` attribute is only supported inside a shader module when compiling with rustc
+error: the `workgroup_shared` attribute is only supported inside a shader module
  --> $WORKSPACE/tests/compiletest-rustc/cases/shader_module_visibility/workgroup_shared_outside_shader_module.rs:5:1
   |
 5 | #[workgroup_shared]

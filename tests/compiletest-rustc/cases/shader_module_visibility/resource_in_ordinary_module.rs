@@ -4,7 +4,7 @@ mod ordinary {
     use risl::prelude::*;
 
     #[resource(group = 0, binding = 0)]
-    //~^ ERROR: the `resource` attribute is only supported inside a shader module when compiling with rustc
+    //~^ ERROR: the `resource` attribute is only supported inside a shader module
     static BUFFER: Storage<u32>;
 }
 

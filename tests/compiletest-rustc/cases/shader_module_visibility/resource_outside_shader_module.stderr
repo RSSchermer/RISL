@@ -1,4 +1,4 @@
-error: the `resource` attribute is only supported inside a shader module when compiling with rustc
+error: the `resource` attribute is only supported inside a shader module
  --> $WORKSPACE/tests/compiletest-rustc/cases/shader_module_visibility/resource_outside_shader_module.rs:5:1
   |
 5 | #[resource(group = 0, binding = 0)]

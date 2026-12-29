@@ -89,10 +89,7 @@ fn expand_attribute_impl(
     quote! {
         #[cfg(not(rislc))]
         #(#cfg_attrs)*
-        compile_error!(
-            "the `resource` attribute is only supported inside a shader module when compiling with \
-            rustc"
-        );
+        compile_error!("the `resource` attribute is only supported inside a shader module");
 
         #[cfg(rislc)]
         #[cfg_attr(rislc, rislc::resource(#group, #binding))]
