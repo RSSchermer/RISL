@@ -697,7 +697,7 @@ impl Attr for AttrInterpolate {
 
             return Err(tcx.dcx().span_err(
                 attr.span,
-                "the `builtin` attribute expects at least one and at most two arguments",
+                "the `interpolate` attribute expects at least one and at most two arguments",
             ));
         }
 
