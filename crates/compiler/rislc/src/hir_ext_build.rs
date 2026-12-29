@@ -3,11 +3,11 @@ use rustc_hir::def::{DefKind, Res};
 use rustc_hir::intravisit::Visitor;
 use rustc_hir::{
     Arm, ExprField, FieldDef, ForeignItem, GenericParam, HirId, Impl, ImplItem, ImplItemKind, Item,
-    ItemKind, Param, PatField, QPath, Stmt, TraitItem, TraitItemKind, TyKind, UseKind, UsePath,
-    UseTree, Variant, intravisit,
+    ItemKind, Param, PatField, Stmt, TraitItem, TraitItemKind, UseKind, UsePath, UseTree, Variant,
+    intravisit,
 };
 use rustc_middle::hir::nested_filter;
-use rustc_middle::ty::TyCtxt;
+use rustc_middle::ty::{self, TyCtxt};
 use rustc_span::def_id::{DefId, LocalDefId, LocalModId};
 use rustc_span::{ErrorGuaranteed, Span, Spanned, Symbol, respan};
 
@@ -260,46 +260,68 @@ impl<'a, 'tcx> Locator<'a, 'tcx> {
         }
 
         if let Some(attr) = attrs.resource.as_ref() {
-            let (_, _, ty, _) = item.expect_static();
-
-            let TyKind::Path(path) = ty.kind else {
-                self.tcx
-                    .dcx()
-                    .span_bug(item.span, "expected a static with a path type");
-            };
-            let QPath::Resolved(None, path) = path else {
-                self.tcx
-                    .dcx()
-                    .span_bug(item.span, "expected a static with a path type");
-            };
+            let ty = self.tcx.type_of(item.owner_id).instantiate_identity();
+            let ty = self
+                .tcx
+                .normalize_erasing_regions(ty::TypingEnv::fully_monomorphized(), ty);
 
             let resource_binding = ResourceBinding {
                 group: attr.group,
                 binding: attr.binding,
                 span: attr.span,
             };
-            let resource_kind = path.segments.last().unwrap().ident.name;
 
-            // Note: this is a bit of a hack to resolve the resource kind, but it should work as
-            // we assert in the `#[resource(...)]` attribute macro that the static's type implements
-            // the `risl::resource::Resource` trait, which is a sealed trait only implemented by a
-            // known set of types.
+            let static_ext = if let ty::Adt(def, _) = ty.kind()
+                && self
+                    .tcx
+                    .is_diagnostic_item(Symbol::intern("risl_uniform"), def.did())
+            {
+                StaticExt::Uniform(resource_binding)
+            } else if let ty::Adt(def, _) = ty.kind()
+                && self
+                    .tcx
+                    .is_diagnostic_item(Symbol::intern("risl_storage"), def.did())
+            {
+                StaticExt::Storage(resource_binding)
+            } else if let ty::Adt(def, _) = ty.kind()
+                && self
+                    .tcx
+                    .is_diagnostic_item(Symbol::intern("risl_storage_mut"), def.did())
+            {
+                StaticExt::StorageMut(resource_binding)
+            } else {
+                let (_, _, ty, _) = item.expect_static();
+                self.tcx.dcx().span_err(
+                    ty.span,
+                    "a resource static must have type `Uniform<T>`, `Storage<T>`, or \
+                    `StorageMut<T>`",
+                );
 
-            let static_ext = match resource_kind.as_str() {
-                "Uniform" => StaticExt::Uniform(resource_binding),
-                "Storage" => StaticExt::Storage(resource_binding),
-                "StorageMut" => StaticExt::StorageMut(resource_binding),
-                _ => self.tcx.dcx().span_bug(
-                    attr.span,
-                    "the `static` item's type is not a valid resource type",
-                ),
+                return;
             };
 
             self.hir_ext.static_ext.insert(item.item_id(), static_ext);
         } else if attrs.workgroup_shared.is_some() {
-            self.hir_ext
-                .static_ext
-                .insert(item.item_id(), StaticExt::Workgroup);
+            let ty = self.tcx.type_of(item.owner_id).instantiate_identity();
+            let ty = self
+                .tcx
+                .normalize_erasing_regions(ty::TypingEnv::fully_monomorphized(), ty);
+
+            if let ty::Adt(def, _) = ty.kind()
+                && self
+                    .tcx
+                    .is_diagnostic_item(Symbol::intern("risl_workgroup"), def.did())
+            {
+                self.hir_ext
+                    .static_ext
+                    .insert(item.item_id(), StaticExt::Workgroup);
+            } else {
+                let (_, _, ty, _) = item.expect_static();
+
+                self.tcx
+                    .dcx()
+                    .span_err(ty.span, "a workgroup static must have type `Workgroup<T>`");
+            }
         }
     }
 
@@ -656,6 +678,8 @@ pub fn build(tcx: TyCtxt<'_>) -> HirExt {
     };
 
     tcx.hir_visit_all_item_likes_in_crate(&mut locator);
+
+    tcx.dcx().abort_if_errors();
 
     hir_ext
 }

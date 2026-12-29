@@ -5,6 +5,7 @@ use crate::prelude::Resource;
 
 #[gpu]
 #[cfg_attr(rislc, rislc::mem_resource_ty)]
+#[cfg_attr(rislc, rustc_diagnostic_item = "risl_uniform")]
 pub struct Uniform<T> {
     _marker: marker::PhantomData<T>,
 }
@@ -37,6 +38,7 @@ impl<T> Resource for Uniform<T> {}
 
 #[gpu]
 #[cfg_attr(rislc, rislc::mem_resource_ty)]
+#[cfg_attr(rislc, rustc_diagnostic_item = "risl_storage")]
 pub struct Storage<T>
 where
     T: ?Sized,
@@ -81,6 +83,7 @@ impl<T> Resource for Storage<T> where T: ?Sized {}
 
 #[gpu]
 #[cfg_attr(rislc, rislc::mem_resource_ty)]
+#[cfg_attr(rislc, rustc_diagnostic_item = "risl_storage_mut")]
 pub struct StorageMut<T>
 where
     T: ?Sized,
@@ -108,6 +111,7 @@ impl<T> Resource for StorageMut<T> where T: ?Sized {}
 
 #[gpu]
 #[cfg_attr(rislc, rislc::mem_resource_ty)]
+#[cfg_attr(rislc, rustc_diagnostic_item = "risl_workgroup")]
 pub struct Workgroup<T> {
     _init: T,
 }

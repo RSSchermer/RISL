@@ -10,6 +10,7 @@
     trusted_random_access,
     try_trait_v2
 )]
+#![cfg_attr(rislc, feature(rustc_attrs))]
 #![cfg_attr(rislc, rislc::core_shim_crate)]
 extern crate core;
 

@@ -868,7 +868,13 @@ impl<'a, 'tcx> PreDefineCodegenMethods for CodegenContext<'a, 'tcx> {
             .expect("statics referenced by RISL functions must be extended")
             .expect_static();
 
-        let ty = self.ty_and_layout_resolve(&TyAndLayout::expect_from_ty(def.ty()));
+        // It seems rustc_public's StaticDef::ty does not normalize, so do it here.
+        let tcx = self.rcx.tcx();
+        let ty = tcx.normalize_erasing_regions(
+            rustc_middle::ty::TypingEnv::fully_monomorphized(),
+            tcx.type_of(def_id).instantiate_identity(),
+        );
+        let ty = self.ty_and_layout_resolve(&TyAndLayout::expect_from_ty(stable(ty)));
 
         let mut module = self.module.borrow_mut();
 
