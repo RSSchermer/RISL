@@ -13,18 +13,17 @@ pub fn expand_attribute(attr: TokenStream, item: TokenStream) -> TokenStream {
     let item = parse_macro_input!(item as Item);
 
     match item {
-        Item::Fn(_) | Item::Trait(_) | Item::Impl(_) | Item::Struct(_) | Item::Enum(_) => {
-            quote! {
-                #[cfg_attr(rislc, rislc::gpu)]
-                #item
-            }
-            .into()
+        Item::Fn(_) | Item::Trait(_) | Item::Impl(_) | Item::Struct(_) | Item::Enum(_) => quote! {
+            #[cfg_attr(rislc, rislc::gpu)]
+            #item
         }
-        _ => {
-            quote! {
-                compile_error!("the `gpu` attribute can only be applied to `fn`, `trait` and `impl` items");
-            }
-            .into()
+        .into(),
+        _ => quote! {
+            compile_error!(
+                "the `gpu` attribute can only be applied to `fn`, `trait`, `impl`, `struct` and \
+                `enum` items"
+            );
         }
+        .into(),
     }
 }
