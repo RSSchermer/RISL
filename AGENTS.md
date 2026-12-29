@@ -46,6 +46,18 @@ in their RISL code, and the compiler will opaquely replace these with their corr
 
 ## Operational Workflow
 
+### Ordinary-Rust Diagnostic Tests
+
+`tests/compiletest-rustc` uses `ui_test` to verify that invalid library usage is rejected by ordinary
+`rustc` with the expected diagnostics. It uses the pinned nightly toolchain and does not require a GPU:
+
+```bash
+cargo xtask run-rustc-compiletests
+```
+
+Pass an optional filename substring to select cases. Use `--bless` only to deliberately update
+diagnostic snapshots, review the resulting diffs, and rerun without it.
+
 ### Behavioral Tests
 
 This project defines a suite of behavioral tests that verify the correctness of the compiler's

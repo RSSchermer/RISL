@@ -1,11 +1,18 @@
 use proc_macro::TokenStream;
 use proc_macro2::Ident;
 use quote::{quote, quote_spanned};
-use syn::parse::{Parse, ParseStream};
+use syn::parse::{Parse, ParseStream, Parser};
 use syn::spanned::Spanned;
-use syn::{Attribute, LitInt, StaticMutability, Token, Type, Visibility, meta, parse_macro_input};
+use syn::{Attribute, LitInt, StaticMutability, Token, Type, Visibility, meta};
 
 pub fn expand_attribute(attr: TokenStream, item: TokenStream) -> TokenStream {
+    expand_attribute_impl(attr.into(), item.into()).into()
+}
+
+fn expand_attribute_impl(
+    attr: proc_macro2::TokenStream,
+    item: proc_macro2::TokenStream,
+) -> proc_macro2::TokenStream {
     let mut group: Option<LitInt> = None;
     let mut binding: Option<LitInt> = None;
 
@@ -21,44 +28,38 @@ pub fn expand_attribute(attr: TokenStream, item: TokenStream) -> TokenStream {
         }
     });
 
-    parse_macro_input!(attr with attr_parser);
+    if let Err(error) = attr_parser.parse2(attr) {
+        return error.into_compile_error();
+    }
 
     let Some(group) = group else {
         return quote! {
             compile_error!("the `resource` attribute requires a `group` property");
-        }
-        .into();
+        };
     };
 
     let Some(binding) = binding else {
         return quote! {
             compile_error!("the `resource` attribute requires a `binding` property");
-        }
-        .into();
+        };
     };
 
-    let item = parse_macro_input!(item as BufferBoundStatic);
-
-    if !matches!(item.vis, Visibility::Inherited) {
-        let span = item.vis.span();
-
-        return quote_spanned! { span =>
-            compile_error!("a `static` with the `resource` attribute must be private");
-        }
-        .into();
-    }
+    let item = match syn::parse2::<BufferBoundStatic>(item) {
+        Ok(item) => item,
+        Err(error) => return error.into_compile_error(),
+    };
 
     if matches!(item.mutability, StaticMutability::Mut(_)) {
         let span = item.mutability.span();
 
         return quote_spanned! { span =>
             compile_error!("a `static` with the `resource` attribute must be immutable");
-        }
-        .into();
+        };
     }
 
     let BufferBoundStatic {
         attrs,
+        vis,
         static_token,
         ident,
         colon_token,
@@ -67,6 +68,10 @@ pub fn expand_attribute(attr: TokenStream, item: TokenStream) -> TokenStream {
         ..
     } = item;
 
+    let cfg_attrs: Vec<_> = attrs
+        .iter()
+        .filter(|attr| attr.path().is_ident("cfg") || attr.path().is_ident("cfg_attr"))
+        .collect();
     let ty_span = ty.span();
     let assert_resource = quote_spanned! { ty_span =>
         const _: () = {
@@ -82,13 +87,19 @@ pub fn expand_attribute(attr: TokenStream, item: TokenStream) -> TokenStream {
     // are all zero-sized types. This way we don't have to expose some hidden unsafe initializer
     // functions for these types, as these types are never meant to be constructed.
     quote! {
+        #[cfg(not(rislc))]
+        #(#cfg_attrs)*
+        compile_error!("the `resource` attribute is only supported inside a shader module when compiling with rustc");
+
+        #[cfg(rislc)]
         #[cfg_attr(rislc, rislc::resource(#group, #binding))]
         #(#attrs)*
-        #static_token #ident #colon_token #ty = unsafe { core::mem::zeroed() } #semi_token
+        #vis #static_token #ident #colon_token #ty = unsafe { core::mem::zeroed() } #semi_token
 
+        #[cfg(rislc)]
+        #(#cfg_attrs)*
         #assert_resource
     }
-    .into()
 }
 
 pub struct BufferBoundStatic {

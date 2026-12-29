@@ -1,0 +1,9 @@
+error[E0433]: cannot find `nested` in `shader`
+  --> $WORKSPACE/tests/compiletest-rustc/cases/shader_module_visibility/nested_module.rs:16:21
+   |
+16 |     let _ = shader::nested::value();
+   |                     ^^^^^^ could not find `nested` in `shader`
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0433`.

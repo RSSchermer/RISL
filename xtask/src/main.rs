@@ -17,6 +17,14 @@ enum Commands {
         #[arg(short, long, value_delimiter = ',')]
         features: Vec<String>,
     },
+    /// Runs ordinary-Rust compilation-failure tests
+    RunRustcCompiletests {
+        /// Only run cases whose paths contain this text
+        filter: Option<String>,
+        /// Update expected diagnostics (review changes before committing)
+        #[arg(long)]
+        bless: bool,
+    },
 }
 
 fn main() -> Result<()> {
@@ -25,6 +33,9 @@ fn main() -> Result<()> {
 
     match &cli.command {
         Commands::RunBehavioralTests { features } => run_behavioral_tests(&sh, features),
+        Commands::RunRustcCompiletests { filter, bless } => {
+            run_rustc_compiletests(&sh, filter.as_deref(), *bless)
+        }
     }
 }
 
@@ -48,6 +59,28 @@ fn run_behavioral_tests(sh: &Shell, features: &[String]) -> Result<()> {
         .env("RUSTFLAGS", "-Awarnings")
         .env("RUST_BACKTRACE", "full")
         .env("RUSTC_WRAPPER", "target/debug/rislc")
+        .run()?;
+
+    Ok(())
+}
+
+fn run_rustc_compiletests(sh: &Shell, filter: Option<&str>, bless: bool) -> Result<()> {
+    let mut cargo_test = cmd!(sh, "cargo test --package=compiletest-rustc --test=ui --");
+
+    if let Some(filter) = filter {
+        cargo_test = cargo_test.arg(filter);
+    }
+
+    if bless {
+        cargo_test = cargo_test.arg("--bless");
+    }
+
+    cargo_test
+        .env("RUSTC", "rustc")
+        .env("RUSTC_WRAPPER", "")
+        .env("RUSTC_WORKSPACE_WRAPPER", "")
+        .env("RUSTFLAGS", "")
+        .env("CARGO_ENCODED_RUSTFLAGS", "")
         .run()?;
 
     Ok(())

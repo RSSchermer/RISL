@@ -1,0 +1,10 @@
+error: the `resource` attribute is only supported inside a shader module when compiling with rustc
+ --> $WORKSPACE/tests/compiletest-rustc/cases/shader_module_visibility/resource_in_ordinary_module.rs:6:5
+  |
+6 |     #[resource(group = 0, binding = 0)]
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `resource` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 1 previous error
+

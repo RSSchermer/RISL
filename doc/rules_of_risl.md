@@ -411,8 +411,6 @@ the `mod` item it decorates with an empty `mod` item. Additionally, when not com
 `resource` and `workgroup_shared` macros will emit a compiler error to ensure that they are not used outside a shader 
 module. 
 
-TODO: actually implement these safeguards in the macros
-
 ### Entry-point functions
 
 A shader module may declare zero or more entry-point functions. Entry-point functions must always be standalone
