@@ -412,7 +412,7 @@ impl WgslModuleWriter {
                 blend_src,
                 interpolation,
             } => {
-                write!(&mut self.w, "@location{location}").unwrap();
+                write!(&mut self.w, "@location({location})").unwrap();
 
                 if let Some(blend_src) = blend_src {
                     self.write_optional_space();
