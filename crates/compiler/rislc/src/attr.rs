@@ -751,7 +751,16 @@ macro_rules! register_attributes {
                 $(
                     if let Ok(Some(attr)) = $Ty::try_from_ast(tcx, attr) {
                         if self.$field.is_some() {
-                            tcx.dcx().span_err(attr.span, "duplicate attribute definition");
+                            let name = match stringify!($field) {
+                                "override_" => "override",
+                                "override_id" => "id",
+                                name => name,
+                            };
+
+                            tcx.dcx().span_err(
+                                attr.span,
+                                format!("duplicate `{name}` attribute definition"),
+                            );
                         }
 
                         self.$field = Some(attr);

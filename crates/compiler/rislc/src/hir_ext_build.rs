@@ -577,12 +577,13 @@ impl<'a, 'tcx> Visitor<'tcx> for Locator<'a, 'tcx> {
     }
 
     fn visit_param(&mut self, param: &'tcx Param<'tcx>) {
+        let span = param.span.with_lo(param.pat.span.lo());
         let attrs = self.tcx.hir_attrs(param.hir_id);
         let attrs = collect_risl_attributes(self.tcx, attrs);
 
         attrs.check_target(self.tcx, &Target::Param);
 
-        if let Ok(shader_io_binding) = try_maybe_shader_io_binding(self.tcx, &attrs, param.span) {
+        if let Ok(shader_io_binding) = try_maybe_shader_io_binding(self.tcx, &attrs, span) {
             self.hir_ext
                 .param_ext
                 .insert(param.hir_id, ParamExt { shader_io_binding });

@@ -1,0 +1,50 @@
+error: the `location` and `builtin` attributes are mutually exclusive
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/conflicting_bindings.rs:19:9
+   |
+19 |         value: u32,
+   |         ^^^^^^^^^^
+
+error: the `location` and `builtin` attributes are mutually exclusive
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/conflicting_bindings.rs:31:9
+   |
+31 |         value: u32,
+   |         ^^^^^^^^^^
+
+error: the `location` and `builtin` attributes are mutually exclusive
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/conflicting_bindings.rs:43:9
+   |
+43 |         location_then_builtin: u32,
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `location` and `builtin` attributes are mutually exclusive
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/conflicting_bindings.rs:47:9
+   |
+47 |         builtin_then_location: u32,
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: duplicate `location` attribute definition
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/conflicting_bindings.rs:54:9
+   |
+54 |         #[location(1)]
+   |         ^^^^^^^^^^^^^^
+
+error: duplicate `builtin` attribute definition
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/conflicting_bindings.rs:66:9
+   |
+66 |         #[builtin(instance_index)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: duplicate `location` attribute definition
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/conflicting_bindings.rs:78:9
+   |
+78 |         #[location(1)]
+   |         ^^^^^^^^^^^^^^
+
+error: duplicate `builtin` attribute definition
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/conflicting_bindings.rs:86:9
+   |
+86 |         #[builtin(instance_index)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 8 previous errors
+

@@ -1,11 +1,8 @@
 use proc_macro::TokenStream;
-use proc_macro2::{Ident, Span};
+use proc_macro2::Span;
 use quote::quote;
-use syn::token::Paren;
-use syn::{
-    Field, Item, MacroDelimiter, Meta, MetaList, Path, PathArguments, PathSegment,
-    parse_macro_input,
-};
+use syn::spanned::Spanned;
+use syn::{Field, Item, Meta, Path, parse_macro_input};
 
 pub fn expand_attribute(attr: TokenStream, item: TokenStream) -> TokenStream {
     if !attr.is_empty() {
@@ -36,7 +33,9 @@ pub fn expand_attribute(attr: TokenStream, item: TokenStream) -> TokenStream {
 fn adjust_field(field: &mut Field) {
     for attr in &mut field.attrs {
         if is_shader_io_path(attr.meta.path()) {
-            adjust_meta(&mut attr.meta);
+            let span = attr.span();
+
+            adjust_meta(&mut attr.meta, span);
         }
     }
 }
@@ -54,21 +53,8 @@ fn adjust_field(field: &mut Field) {
 /// ```pseudocode
 /// cfg_attr(rislc, rislc::location(0))
 /// ```
-fn adjust_meta(meta: &mut Meta) {
-    let mut tokens = quote! {
-        rislc, rislc::#meta
-    };
-
-    let cfg_attr_path = PathSegment {
-        ident: Ident::new("cfg_attr", Span::call_site()),
-        arguments: PathArguments::None,
-    };
-
-    *meta = Meta::List(MetaList {
-        path: cfg_attr_path.into(),
-        delimiter: MacroDelimiter::Paren(Paren::default()),
-        tokens,
-    });
+fn adjust_meta(meta: &mut Meta, span: Span) {
+    *meta = syn::parse_quote_spanned!(span=> cfg_attr(rislc, rislc::#meta));
 }
 
 fn is_shader_io_path(path: &Path) -> bool {

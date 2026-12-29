@@ -1,5 +1,6 @@
 use proc_macro::TokenStream;
 use quote::quote;
+use syn::spanned::Spanned;
 use syn::{FnArg, Ident, Item};
 
 pub fn expand_attribute(attr: TokenStream, item: TokenStream, kind: &str) -> TokenStream {
@@ -47,9 +48,10 @@ fn expand_item(item: Item, kind: &Ident) -> proc_macro2::TokenStream {
                         || path.is_ident("interpolate")
                         || path.is_ident("blend_src")
                     {
+                        let span = attr.span();
                         let meta = &attr.meta;
 
-                        attr.meta = syn::parse_quote!(cfg_attr(rislc, rislc::#meta));
+                        attr.meta = syn::parse_quote_spanned!(span=> cfg_attr(rislc, rislc::#meta));
                     }
                 }
             }
