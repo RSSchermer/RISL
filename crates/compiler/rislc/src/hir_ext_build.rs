@@ -253,10 +253,12 @@ impl<'a, 'tcx> Locator<'a, 'tcx> {
             .count();
 
         if count > 1 {
-            self.tcx.dcx().span_bug(
+            self.tcx.dcx().span_err(
                 item.span,
                 "the `resource` and `workgroup_shared` attributes are mutually exclusive",
             );
+
+            return;
         }
 
         if let Some(attr) = attrs.resource.as_ref() {
