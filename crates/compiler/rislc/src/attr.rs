@@ -475,7 +475,7 @@ pub struct AttrLocation {
 }
 
 impl Attr for AttrLocation {
-    impl_attr_from_ast_single_int_arg!(AttrLocation, location, "id");
+    impl_attr_from_ast_single_int_arg!(AttrLocation, location, "location");
 
     fn valid_target(&self, target: &Target) -> bool {
         match target {
