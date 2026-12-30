@@ -1,0 +1,62 @@
+error: the `builtin` attribute expects one argument
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/builtin_arguments.rs:11:9
+   |
+11 |         #[builtin()]
+   |         ^^^^^^^^^^^^
+
+error: the `builtin` attribute expects one argument
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/builtin_arguments.rs:14:9
+   |
+14 |         #[builtin(local_invocation_index, global_invocation_id)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: expected an identifier for a builtin name token
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/builtin_arguments.rs:17:19
+   |
+17 |         #[builtin(unknown_builtin)]
+   |                   ^^^^^^^^^^^^^^^
+
+error: expected an identifier for a builtin name token
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/builtin_arguments.rs:20:19
+   |
+20 |         #[builtin(0)]
+   |                   ^
+
+error: expected an identifier for a builtin name token
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/builtin_arguments.rs:23:19
+   |
+23 |         #[builtin("position")]
+   |                   ^^^^^^^^^^
+
+error: the `builtin` attribute expects one argument
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/builtin_arguments.rs:31:9
+   |
+31 |         #[builtin()]
+   |         ^^^^^^^^^^^^
+
+error: the `builtin` attribute expects one argument
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/builtin_arguments.rs:35:9
+   |
+35 |         #[builtin(local_invocation_index, global_invocation_id)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: expected an identifier for a builtin name token
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/builtin_arguments.rs:39:19
+   |
+39 |         #[builtin(unknown_builtin)]
+   |                   ^^^^^^^^^^^^^^^
+
+error: expected an identifier for a builtin name token
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/builtin_arguments.rs:43:19
+   |
+43 |         #[builtin(0)]
+   |                   ^
+
+error: expected an identifier for a builtin name token
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/builtin_arguments.rs:47:19
+   |
+47 |         #[builtin("position")]
+   |                   ^^^^^^^^^^
+
+error: aborting due to 10 previous errors
+
