@@ -1,0 +1,26 @@
+error: `invariant` attribute does not take any arguments
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/invariant_arguments.rs:12:9
+   |
+12 |         #[invariant(0)]
+   |         ^^^^^^^^^^^^^^^
+
+error: `invariant` attribute does not take any arguments
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/invariant_arguments.rs:21:9
+   |
+21 |         #[invariant(position)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^
+
+error: `invariant` attribute does not take any arguments
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/invariant_arguments.rs:30:9
+   |
+30 |         #[invariant(0)]
+   |         ^^^^^^^^^^^^^^^
+
+error: `invariant` attribute does not take any arguments
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/invariant_arguments.rs:45:9
+   |
+45 |         #[invariant(position)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 4 previous errors
+
