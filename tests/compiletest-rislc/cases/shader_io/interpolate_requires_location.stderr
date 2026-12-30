@@ -1,0 +1,26 @@
+error: the `interpolate` attribute requires the presence of a `location` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_requires_location.rs:11:37
+   |
+11 |         #[interpolate(perspective)] value: f32,
+   |                                     ^^^^^^^^^^
+
+error: the `interpolate` attribute requires the presence of a `location` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_requires_location.rs:20:9
+   |
+20 |         value: vec4_f32,
+   |         ^^^^^^^^^^^^^^^
+
+error: the `interpolate` attribute requires the presence of a `location` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_requires_location.rs:28:9
+   |
+28 |         without_binding: f32,
+   |         ^^^^^^^^^^^^^^^^^^^^
+
+error: the `interpolate` attribute requires the presence of a `location` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_requires_location.rs:32:9
+   |
+32 |         with_builtin: vec4_f32,
+   |         ^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 4 previous errors
+
