@@ -1,0 +1,62 @@
+error: `location` attribute expected one argument
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/location_arguments.rs:11:9
+   |
+11 |         #[location()]
+   |         ^^^^^^^^^^^^^
+
+error: `location` attribute expected one argument
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/location_arguments.rs:14:9
+   |
+14 |         #[location(0, 1)]
+   |         ^^^^^^^^^^^^^^^^^
+
+error: expected an unsigned 32-bit integer literal
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/location_arguments.rs:17:20
+   |
+17 |         #[location(index)]
+   |                    ^^^^^
+
+error: expected an unsigned 32-bit integer literal
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/location_arguments.rs:20:20
+   |
+20 |         #[location("0")]
+   |                    ^^^
+
+error: expected an unsigned 32-bit integer literal
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/location_arguments.rs:23:20
+   |
+23 |         #[location(4294967296)]
+   |                    ^^^^^^^^^^
+
+error: `location` attribute expected one argument
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/location_arguments.rs:31:9
+   |
+31 |         #[location()]
+   |         ^^^^^^^^^^^^^
+
+error: `location` attribute expected one argument
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/location_arguments.rs:35:9
+   |
+35 |         #[location(0, 1)]
+   |         ^^^^^^^^^^^^^^^^^
+
+error: expected an unsigned 32-bit integer literal
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/location_arguments.rs:39:20
+   |
+39 |         #[location(index)]
+   |                    ^^^^^
+
+error: expected an unsigned 32-bit integer literal
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/location_arguments.rs:43:20
+   |
+43 |         #[location("0")]
+   |                    ^^^
+
+error: expected an unsigned 32-bit integer literal
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/location_arguments.rs:47:20
+   |
+47 |         #[location(4294967296)]
+   |                    ^^^^^^^^^^
+
+error: aborting due to 10 previous errors
+

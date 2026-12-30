@@ -52,7 +52,7 @@ fn expect_u32(tcx: TyCtxt<'_>, item: &ast::MetaItemInner) -> Result<u32, ErrorGu
     v.ok_or_else(|| {
         tcx.sess
             .dcx()
-            .span_err(item.span(), "expected an integer literal")
+            .span_err(item.span(), "expected an unsigned 32-bit integer literal")
     })
 }
 
