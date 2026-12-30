@@ -1,0 +1,26 @@
+error: the value of a `blend_src` attribute must be either `0` or `1`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/blend_src_arguments.rs:12:9
+   |
+12 |         #[blend_src(2)]
+   |         ^^^^^^^^^^^^^^^
+
+error: the value of a `blend_src` attribute must be either `0` or `1`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/blend_src_arguments.rs:17:9
+   |
+17 |         #[blend_src(4294967295)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: `blend_src` attribute expected one argument
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/blend_src_arguments.rs:22:9
+   |
+22 |         #[blend_src()]
+   |         ^^^^^^^^^^^^^^
+
+error: `blend_src` attribute expected one argument
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/blend_src_arguments.rs:27:9
+   |
+27 |         #[blend_src(0, 1)]
+   |         ^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 4 previous errors
+
