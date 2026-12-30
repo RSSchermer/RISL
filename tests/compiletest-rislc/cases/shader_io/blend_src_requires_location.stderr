@@ -1,0 +1,14 @@
+error: the `blend_src` attribute requires the presence of a `location` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/blend_src_requires_location.rs:12:9
+   |
+12 |         without_binding: f32,
+   |         ^^^^^^^^^^^^^^^^^^^^
+
+error: the `blend_src` attribute requires the presence of a `location` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/blend_src_requires_location.rs:16:9
+   |
+16 |         with_builtin: f32,
+   |         ^^^^^^^^^^^^^^^^^
+
+error: aborting due to 2 previous errors
+
