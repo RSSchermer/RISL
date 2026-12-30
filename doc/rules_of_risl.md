@@ -740,21 +740,21 @@ by the GPU runtime.
 
 A `static` item with the `resource` attribute must specify one of the following types:
 
-- `risl::mem::Uniform`
-- `risl::mem::Storage`
-- `risl::mem::StorageMut`
+- `risl::resource::Uniform`
+- `risl::resource::Storage`
+- `risl::resource::StorageMut`
 -  TODO: texture and image types
 
 These types are re-exported by the `risl::prelude` module.
 
-The `risl::mem::Uniform` type is parameterized by one type parameter. The concretization of this parameter must be a 
-[Uniform-compatible type](#uniform-compatible-types).
+The `risl::resource::Uniform` type is parameterized by one type parameter. The concretization of this parameter must be 
+a [Uniform-compatible type](#uniform-compatible-types).
 
-The `risl::mem::Storage` type is parameterized by one type parameter. The concretization of this parameter must be a
-[Storage-compatible type](#storage-compatible-types).
+The `risl::resource::Storage` type is parameterized by one type parameter. The concretization of this parameter must be 
+a [Storage-compatible type](#storage-compatible-types).
 
-The `risl::mem::StorageMut` type is parameterized by one type parameter. The concretization of this parameter must be a
-[StorageMut-compatible type](#storagemut-compatible-types).
+The `risl::resource::StorageMut` type is parameterized by one type parameter. The concretization of this parameter must 
+be a [StorageMut-compatible type](#storagemut-compatible-types).
 
 Example:
 
@@ -793,10 +793,10 @@ The `workgroup_shared` attribute is not parameterized.
 A `static` item with the `workgroup_shared` attribute must not specify an initializer value; instead, its value is
 zero-initialized by the GPU runtime.
 
-A `static` item with the `workgroup_shared` attribute must specify the `risl::mem::WorkgroupShared` type. This type is 
+A `static` item with the `workgroup_shared` attribute must specify the `risl::workgroup::Workgroup` type. This type is
 re-exported by the `risl::prelude` module.
 
-The `risl::mem::WorkgroupShared` type is parameterized by one type parameter. The concretization of this parameter must 
+The `risl::workgroup::Workgroup` type is parameterized by one type parameter. The concretization of this parameter must
 be a WorkgroupShared-compatible type.
 
 Example:
@@ -807,11 +807,11 @@ use risl::prelude::*;
 #[shader_module]
 mod shader {
     #[workgroup_shared]
-    static SHARED_DATA: WorkgroupShared<[u32; 256]>;
+    static SHARED_DATA: Workgroup<[u32; 256]>;
 }
 ```
 
-The `WorkgroupShared` type provides an interface for accessing the data it represents. Refer to the API documentation 
+The `Workgroup` type provides an interface for accessing the data it represents. Refer to the API documentation
 for the `risl` crate for details.
 
 #### Uniform-compatible types

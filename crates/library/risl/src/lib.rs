@@ -15,7 +15,6 @@
 extern crate core;
 
 pub mod matrix;
-pub mod mem;
 pub mod num;
 pub mod resource;
 pub mod smi;
@@ -33,12 +32,11 @@ pub use risl_macros::gpu;
 pub mod prelude {
     pub use super::gpu;
     pub use super::matrix::*;
-    pub use super::mem::{Storage, StorageMut, Uniform, Workgroup};
     pub use super::num::F32Ext;
-    pub use super::resource::{Resource, resource};
+    pub use super::resource::{Storage, StorageMut, Uniform, resource};
     pub use super::shader::{compute, fragment, shader_io, shader_module, vertex, workgroup_size};
     pub use super::vector::*;
-    pub use super::workgroup::workgroup_shared;
+    pub use super::workgroup::{Workgroup, workgroup_shared};
 }
 
 pub mod shader {

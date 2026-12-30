@@ -29,12 +29,12 @@ type TestLayout = <TestResources<'static> as Resources>::Layout;
 
 #[shader_module]
 mod shader {
-    use risl::mem::{Storage as InputBinding, StorageMut as Uniform, Uniform as ValueBinding};
     use risl::prelude::*;
+    use risl::resource::{Storage as InputBinding, StorageMut as Uniform, Uniform as ValueBinding};
 
-    type UniformAlias = risl::mem::Uniform<u32>;
-    type StorageAlias<T: ?Sized> = risl::mem::Storage<T>;
-    type StorageMutAlias<T: ?Sized> = risl::mem::StorageMut<T>;
+    type UniformAlias = risl::resource::Uniform<u32>;
+    type StorageAlias<T: ?Sized> = risl::resource::Storage<T>;
+    type StorageMutAlias<T: ?Sized> = risl::resource::StorageMut<T>;
 
     trait ResourceTypes {
         type Value;

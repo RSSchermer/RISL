@@ -3,7 +3,8 @@
 use std::num::{NonZero, ZeroablePrimitive};
 
 use crate::gpu;
-use crate::mem::{Storage, StorageMut, Uniform, Workgroup};
+use crate::resource::{Storage, StorageMut, Uniform};
+use crate::workgroup::Workgroup;
 
 macro_rules! gen_intrinsic {
     ($intrinsic:ident: $($decl_token:tt)*) => {

@@ -1,0 +1,20 @@
+error: a resource static must have type `Uniform<T>`, `Storage<T>`, or `StorageMut<T>`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_wrapper.rs:12:20
+   |
+12 |     static SCALAR: u32;
+   |                    ^^^
+
+error: a resource static must have type `Uniform<T>`, `Storage<T>`, or `StorageMut<T>`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_wrapper.rs:16:23
+   |
+16 |     static WORKGROUP: Workgroup<u32>;
+   |                       ^^^^^^^^^^^^^^
+
+error: a resource static must have type `Uniform<T>`, `Storage<T>`, or `StorageMut<T>`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_wrapper.rs:20:23
+   |
+20 |     static SAME_NAME: Uniform<u32>;
+   |                       ^^^^^^^^^^^^
+
+error: aborting due to 3 previous errors
+

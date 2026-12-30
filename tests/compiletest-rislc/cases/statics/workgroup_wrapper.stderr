@@ -1,0 +1,20 @@
+error: a workgroup static must have type `Workgroup<T>`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_wrapper.rs:12:20
+   |
+12 |     static SCALAR: u32;
+   |                    ^^^
+
+error: a workgroup static must have type `Workgroup<T>`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_wrapper.rs:16:22
+   |
+16 |     static RESOURCE: Uniform<u32>;
+   |                      ^^^^^^^^^^^^
+
+error: a workgroup static must have type `Workgroup<T>`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_wrapper.rs:20:23
+   |
+20 |     static SAME_NAME: Workgroup<u32>;
+   |                       ^^^^^^^^^^^^^^
+
+error: aborting due to 3 previous errors
+

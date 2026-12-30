@@ -72,20 +72,10 @@ fn expand_attribute_impl(
         .iter()
         .filter(|attr| attr.path().is_ident("cfg") || attr.path().is_ident("cfg_attr"))
         .collect();
-    let ty_span = ty.span();
-    let assert_resource = quote_spanned! { ty_span =>
-        const _: () = {
-            const fn assert_resource<T: risl::resource::Resource>() {}
 
-            assert_resource::<#ty>();
-        };
-    };
-
-    // We need to provide an initializer for the static to make rustc happy. Since we assert that
-    // the `ty` is a `risl::resource::Resource` type, which is a sealed trait only implemented by a
-    // known set of zero-sized types, we can safely call `core::mem::zeroed()` to do this, as these
-    // are all zero-sized types. This way we don't have to expose some hidden unsafe initializer
-    // functions for these types, as these types are never meant to be constructed.
+    // We need to provide an initializer for the static to make rustc happy. The compiler validates
+    // that the type is a known zero-sized resource wrapper, so we can use `core::mem::zeroed()`
+    // without exposing initializer functions for types that are never meant to be constructed.
     quote! {
         #[cfg(not(rislc))]
         #(#cfg_attrs)*
@@ -95,10 +85,6 @@ fn expand_attribute_impl(
         #[cfg_attr(rislc, rislc::resource(#group, #binding))]
         #(#attrs)*
         #vis #static_token #ident #colon_token #ty = unsafe { core::mem::zeroed() } #semi_token
-
-        #[cfg(rislc)]
-        #(#cfg_attrs)*
-        #assert_resource
     }
 }
 

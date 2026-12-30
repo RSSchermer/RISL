@@ -19,8 +19,8 @@ type ResultLayout = <ResultResources<'static> as Resources>::Layout;
 
 #[shader_module]
 mod shader {
-    use risl::mem::Workgroup as Shared;
     use risl::prelude::*;
+    use risl::workgroup::Workgroup as Shared;
 
     type WorkgroupAlias = Workgroup<u32>;
 
