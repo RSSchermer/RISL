@@ -1,0 +1,38 @@
+error: the `invariant` attribute requires the presence of a `#[builtin(position)]` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/invariant_requires_position.rs:11:22
+   |
+11 |         #[invariant] value: vec4_f32,
+   |                      ^^^^^^^^^^^^^^^
+
+error: the `invariant` attribute requires the presence of a `#[builtin(position)]` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/invariant_requires_position.rs:20:9
+   |
+20 |         value: f32,
+   |         ^^^^^^^^^^
+
+error: the `invariant` attribute requires the presence of a `#[builtin(position)]` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/invariant_requires_position.rs:29:9
+   |
+29 |         value: bool,
+   |         ^^^^^^^^^^^
+
+error: the `invariant` attribute requires the presence of a `#[builtin(position)]` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/invariant_requires_position.rs:37:9
+   |
+37 |         without_binding: vec4_f32,
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `invariant` attribute requires the presence of a `#[builtin(position)]` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/invariant_requires_position.rs:41:9
+   |
+41 |         with_location: f32,
+   |         ^^^^^^^^^^^^^^^^^^
+
+error: the `invariant` attribute requires the presence of a `#[builtin(position)]` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/invariant_requires_position.rs:45:9
+   |
+45 |         with_other_builtin: bool,
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 6 previous errors
+
