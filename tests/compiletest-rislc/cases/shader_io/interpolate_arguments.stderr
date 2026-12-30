@@ -1,0 +1,74 @@
+error: the `interpolate` attribute expects at least one and at most two arguments
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_arguments.rs:12:9
+   |
+12 |         #[interpolate()]
+   |         ^^^^^^^^^^^^^^^^
+
+error: the `interpolate` attribute expects at least one and at most two arguments
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_arguments.rs:16:9
+   |
+16 |         #[interpolate(perspective, center, sample)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: expected an identifier for an interpolation type name token
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_arguments.rs:20:23
+   |
+20 |         #[interpolate(smooth)]
+   |                       ^^^^^^
+
+error: expected an identifier for an interpolation sampling name token
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_arguments.rs:24:36
+   |
+24 |         #[interpolate(perspective, pixel)]
+   |                                    ^^^^^
+
+error: expected an identifier for an interpolation type name token
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_arguments.rs:28:23
+   |
+28 |         #[interpolate(0)]
+   |                       ^
+
+error: expected an identifier for an interpolation sampling name token
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_arguments.rs:32:36
+   |
+32 |         #[interpolate(perspective, "center")]
+   |                                    ^^^^^^^^
+
+error: the `interpolate` attribute expects at least one and at most two arguments
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_arguments.rs:41:9
+   |
+41 |         #[interpolate()]
+   |         ^^^^^^^^^^^^^^^^
+
+error: the `interpolate` attribute expects at least one and at most two arguments
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_arguments.rs:46:9
+   |
+46 |         #[interpolate(perspective, center, sample)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: expected an identifier for an interpolation type name token
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_arguments.rs:51:23
+   |
+51 |         #[interpolate(smooth)]
+   |                       ^^^^^^
+
+error: expected an identifier for an interpolation sampling name token
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_arguments.rs:56:36
+   |
+56 |         #[interpolate(perspective, pixel)]
+   |                                    ^^^^^
+
+error: expected an identifier for an interpolation type name token
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_arguments.rs:61:23
+   |
+61 |         #[interpolate(0)]
+   |                       ^
+
+error: expected an identifier for an interpolation sampling name token
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_arguments.rs:66:36
+   |
+66 |         #[interpolate(perspective, "center")]
+   |                                    ^^^^^^^^
+
+error: aborting due to 12 previous errors
+
