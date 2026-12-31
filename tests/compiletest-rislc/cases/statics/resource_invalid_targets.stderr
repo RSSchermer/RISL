@@ -1,0 +1,56 @@
+error: expected `static`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_invalid_targets.rs:50:5
+   |
+50 |     impl ImplTarget {}
+   |     ^^^^
+
+error: expected `static`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_invalid_targets.rs:44:5
+   |
+44 |     trait InvalidTrait {}
+   |     ^^^^^
+
+error: expected `static`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_invalid_targets.rs:40:5
+   |
+40 |     type InvalidAlias = u32;
+   |     ^^^^
+
+error: expected `static`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_invalid_targets.rs:36:5
+   |
+36 |     const INVALID_CONST: u32 = 0;
+   |     ^^^^^
+
+error: expected `static`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_invalid_targets.rs:32:5
+   |
+32 |     mod invalid_module {}
+   |     ^^^
+
+error: expected `static`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_invalid_targets.rs:26:5
+   |
+26 |     union InvalidUnion {
+   |     ^^^^^
+
+error: expected `static`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_invalid_targets.rs:20:5
+   |
+20 |     enum InvalidEnum {
+   |     ^^^^
+
+error: expected `static`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_invalid_targets.rs:14:5
+   |
+14 |     struct InvalidStruct {
+   |     ^^^^^^
+
+error: expected `static`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_invalid_targets.rs:10:5
+   |
+10 |     fn invalid_function() {}
+   |     ^^
+
+error: aborting due to 9 previous errors
+
