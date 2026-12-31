@@ -1,0 +1,38 @@
+error: the `vertex` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/vertex_associated_fn.rs:36:9
+   |
+36 |         #[vertex]
+   |         ^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `vertex` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `vertex` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/vertex_associated_fn.rs:18:9
+   |
+18 |         #[vertex]
+   |         ^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `vertex` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `vertex` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/vertex_associated_fn.rs:26:9
+   |
+26 |         #[vertex]
+   |         ^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `vertex` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `vertex` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/vertex_associated_fn.rs:46:9
+   |
+46 |         #[vertex]
+   |         ^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `vertex` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 4 previous errors
+

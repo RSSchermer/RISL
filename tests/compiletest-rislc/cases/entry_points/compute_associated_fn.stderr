@@ -1,0 +1,38 @@
+error: the `compute` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_associated_fn.rs:22:9
+   |
+22 |         #[compute]
+   |         ^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_associated_fn.rs:12:9
+   |
+12 |         #[compute]
+   |         ^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_associated_fn.rs:16:9
+   |
+16 |         #[compute]
+   |         ^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_associated_fn.rs:28:9
+   |
+28 |         #[compute]
+   |         ^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 4 previous errors
+

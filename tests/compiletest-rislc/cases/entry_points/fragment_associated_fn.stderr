@@ -1,0 +1,38 @@
+error: the `fragment` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/fragment_associated_fn.rs:22:9
+   |
+22 |         #[fragment]
+   |         ^^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/fragment_associated_fn.rs:12:9
+   |
+12 |         #[fragment]
+   |         ^^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/fragment_associated_fn.rs:16:9
+   |
+16 |         #[fragment]
+   |         ^^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/fragment_associated_fn.rs:28:9
+   |
+28 |         #[fragment]
+   |         ^^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 4 previous errors
+
