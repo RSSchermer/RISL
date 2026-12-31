@@ -1,0 +1,58 @@
+error: the `shader_module` attribute can only be applied to `mod` items
+ --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/invalid_targets.rs:5:1
+  |
+5 | #[shader_module]
+  | ^^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `shader_module` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_module` attribute can only be applied to `mod` items
+ --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/invalid_targets.rs:9:1
+  |
+9 | #[shader_module]
+  | ^^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `shader_module` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_module` attribute can only be applied to `mod` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/invalid_targets.rs:15:1
+   |
+15 | #[shader_module]
+   | ^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `shader_module` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_module` attribute can only be applied to `mod` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/invalid_targets.rs:19:1
+   |
+19 | #[shader_module]
+   | ^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `shader_module` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_module` attribute can only be applied to `mod` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/invalid_targets.rs:23:1
+   |
+23 | #[shader_module]
+   | ^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `shader_module` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_module` attribute can only be applied to `mod` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/invalid_targets.rs:27:1
+   |
+27 | #[shader_module]
+   | ^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `shader_module` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_module` attribute can only be applied to `mod` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/invalid_targets.rs:33:1
+   |
+33 | #[shader_module]
+   | ^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `shader_module` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 7 previous errors
+
