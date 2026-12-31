@@ -1,0 +1,18 @@
+error: the `workgroup_shared` attribute does not accept any arguments
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_shared_arguments.rs:13:5
+   |
+13 |     #[workgroup_shared(size = 4)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `workgroup_shared` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `workgroup_shared` attribute does not accept any arguments
+ --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_shared_arguments.rs:9:5
+  |
+9 |     #[workgroup_shared(0)]
+  |     ^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `workgroup_shared` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 2 previous errors
+
