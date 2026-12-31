@@ -1,0 +1,18 @@
+error: duplicate `workgroup_size` attribute definition
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/duplicate_workgroup_size.rs:10:5
+   |
+10 |     #[workgroup_size(x = 8)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `workgroup_size` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: duplicate `workgroup_size` attribute definition
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/duplicate_workgroup_size.rs:16:5
+   |
+16 |     #[workgroup_size(x = 8)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `workgroup_size` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 2 previous errors
+
