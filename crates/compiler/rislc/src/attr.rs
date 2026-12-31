@@ -12,6 +12,11 @@ trait Attr: Sized {
     fn try_from_ast(tcx: TyCtxt<'_>, attr: &AttrItem) -> Result<Option<Self>, ErrorGuaranteed>;
 
     fn valid_target(&self, target: &Target) -> bool;
+
+    fn report_invalid_target(&self, tcx: TyCtxt<'_>, span: Span) {
+        tcx.dcx()
+            .span_err(span, "not a valid location for this attribute");
+    }
 }
 
 fn is_risl_attribute(attr: &AttrItem) -> bool {
@@ -86,6 +91,31 @@ macro_rules! impl_attr_from_ast_no_args {
                 }
             } else {
                 Ok(None)
+            }
+        }
+    };
+}
+
+macro_rules! impl_entry_point_attr {
+    ($T:ident, $name:literal) => {
+        impl Attr for $T {
+            impl_attr_from_ast_no_args!($T, $name);
+
+            fn valid_target(&self, target: &Target) -> bool {
+                matches!(target, Target::Fn)
+            }
+
+            fn report_invalid_target(&self, tcx: TyCtxt<'_>, span: Span) {
+                let mut diagnostic = tcx.dcx().struct_span_err(
+                    span,
+                    concat!(
+                        "the `",
+                        $name,
+                        "` attribute can only be applied to free functions"
+                    ),
+                );
+                diagnostic.note("entry points cannot be declared in `impl` or `trait` blocks");
+                diagnostic.emit();
             }
         }
     };
@@ -370,16 +400,7 @@ pub struct AttrCompute {
     pub span: Span,
 }
 
-impl Attr for AttrCompute {
-    impl_attr_from_ast_no_args!(AttrCompute, "compute");
-
-    fn valid_target(&self, target: &Target) -> bool {
-        match target {
-            Target::Fn => true,
-            _ => false,
-        }
-    }
-}
+impl_entry_point_attr!(AttrCompute, "compute");
 
 /// Decorates compute entry-point functions to set the x, y and z dimensions of the workgroup
 /// thread grid.
@@ -442,16 +463,7 @@ pub struct AttrVertex {
     pub span: Span,
 }
 
-impl Attr for AttrVertex {
-    impl_attr_from_ast_no_args!(AttrVertex, "vertex");
-
-    fn valid_target(&self, target: &Target) -> bool {
-        match target {
-            Target::Fn => true,
-            _ => false,
-        }
-    }
-}
+impl_entry_point_attr!(AttrVertex, "vertex");
 
 /// Decorates `fn` items (that must be owned by a `mod` with the `#[shader_module]` attribute) to
 /// indicate that the function may be used as a "fragment" shader entry-point.
@@ -462,16 +474,7 @@ pub struct AttrFragment {
     pub span: Span,
 }
 
-impl Attr for AttrFragment {
-    impl_attr_from_ast_no_args!(AttrFragment, "fragment");
-
-    fn valid_target(&self, target: &Target) -> bool {
-        match target {
-            Target::Fn => true,
-            _ => false,
-        }
-    }
-}
+impl_entry_point_attr!(AttrFragment, "fragment");
 
 /// Decorates function parameters or struct fields (for `fn` or `struct` items that must be owned by
 /// a `mod` with the `#[shader_module]` attribute) to specify a shader IO binding location.
@@ -781,7 +784,7 @@ macro_rules! register_attributes {
                 $(
                     if let Some(attr) = &self.$field {
                         if !attr.valid_target(target) {
-                            tcx.dcx().span_err(attr.span, "not a valid location for this attribute");
+                            attr.report_invalid_target(tcx, attr.span);
                         }
                     }
                 )*

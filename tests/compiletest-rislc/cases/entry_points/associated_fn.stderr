@@ -1,0 +1,110 @@
+error: the `compute` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/associated_fn.rs:52:9
+   |
+52 |         #[compute]
+   |         ^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `vertex` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/associated_fn.rs:56:9
+   |
+56 |         #[vertex]
+   |         ^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `vertex` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/associated_fn.rs:64:9
+   |
+64 |         #[fragment]
+   |         ^^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/associated_fn.rs:18:9
+   |
+18 |         #[compute]
+   |         ^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `vertex` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/associated_fn.rs:22:9
+   |
+22 |         #[vertex]
+   |         ^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `vertex` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/associated_fn.rs:30:9
+   |
+30 |         #[fragment]
+   |         ^^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/associated_fn.rs:34:9
+   |
+34 |         #[compute]
+   |         ^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `vertex` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/associated_fn.rs:38:9
+   |
+38 |         #[vertex]
+   |         ^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `vertex` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/associated_fn.rs:46:9
+   |
+46 |         #[fragment]
+   |         ^^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/associated_fn.rs:70:9
+   |
+70 |         #[compute]
+   |         ^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `vertex` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/associated_fn.rs:74:9
+   |
+74 |         #[vertex]
+   |         ^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `vertex` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/associated_fn.rs:82:9
+   |
+82 |         #[fragment]
+   |         ^^^^^^^^^^^
+   |
+   = note: entry points cannot be declared in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 12 previous errors
+
