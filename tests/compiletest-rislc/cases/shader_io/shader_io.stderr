@@ -1,0 +1,90 @@
+error: the `shader_io` attribute can only be applied to `struct` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/shader_io.rs:61:5
+   |
+61 |     #[shader_io]
+   |     ^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `shader_io` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_io` attribute can only be applied to `struct` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/shader_io.rs:55:5
+   |
+55 |     #[shader_io]
+   |     ^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `shader_io` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_io` attribute can only be applied to `struct` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/shader_io.rs:51:5
+   |
+51 |     #[shader_io]
+   |     ^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `shader_io` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_io` attribute can only be applied to `struct` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/shader_io.rs:47:5
+   |
+47 |     #[shader_io]
+   |     ^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `shader_io` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_io` attribute can only be applied to `struct` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/shader_io.rs:43:5
+   |
+43 |     #[shader_io]
+   |     ^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `shader_io` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_io` attribute can only be applied to `struct` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/shader_io.rs:39:5
+   |
+39 |     #[shader_io]
+   |     ^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `shader_io` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_io` attribute can only be applied to `struct` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/shader_io.rs:33:5
+   |
+33 |     #[shader_io]
+   |     ^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `shader_io` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_io` attribute can only be applied to `struct` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/shader_io.rs:27:5
+   |
+27 |     #[shader_io]
+   |     ^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `shader_io` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_io` attribute can only be applied to `struct` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/shader_io.rs:23:5
+   |
+23 |     #[shader_io]
+   |     ^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `shader_io` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_io` attribute does not accept any arguments
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/shader_io.rs:16:5
+   |
+16 |     #[shader_io(value = 1)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `shader_io` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `shader_io` attribute does not accept any arguments
+ --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/shader_io.rs:9:5
+  |
+9 |     #[shader_io(1)]
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `shader_io` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 11 previous errors
+
