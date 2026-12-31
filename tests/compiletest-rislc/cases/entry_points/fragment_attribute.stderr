@@ -1,0 +1,90 @@
+error: the `fragment` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/fragment_attribute.rs:57:5
+   |
+57 |     #[fragment]
+   |     ^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/fragment_attribute.rs:51:5
+   |
+51 |     #[fragment]
+   |     ^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/fragment_attribute.rs:47:5
+   |
+47 |     #[fragment]
+   |     ^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/fragment_attribute.rs:43:5
+   |
+43 |     #[fragment]
+   |     ^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/fragment_attribute.rs:39:5
+   |
+39 |     #[fragment]
+   |     ^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/fragment_attribute.rs:35:5
+   |
+35 |     #[fragment]
+   |     ^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/fragment_attribute.rs:29:5
+   |
+29 |     #[fragment]
+   |     ^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/fragment_attribute.rs:23:5
+   |
+23 |     #[fragment]
+   |     ^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/fragment_attribute.rs:17:5
+   |
+17 |     #[fragment]
+   |     ^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute does not accept any arguments
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/fragment_attribute.rs:13:5
+   |
+13 |     #[fragment(value = 1)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `fragment` attribute does not accept any arguments
+ --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/fragment_attribute.rs:9:5
+  |
+9 |     #[fragment(1)]
+  |     ^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 11 previous errors
+

@@ -1,0 +1,90 @@
+error: the `compute` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_attribute.rs:57:5
+   |
+57 |     #[compute]
+   |     ^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_attribute.rs:51:5
+   |
+51 |     #[compute]
+   |     ^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_attribute.rs:47:5
+   |
+47 |     #[compute]
+   |     ^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_attribute.rs:43:5
+   |
+43 |     #[compute]
+   |     ^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_attribute.rs:39:5
+   |
+39 |     #[compute]
+   |     ^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_attribute.rs:35:5
+   |
+35 |     #[compute]
+   |     ^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_attribute.rs:29:5
+   |
+29 |     #[compute]
+   |     ^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_attribute.rs:23:5
+   |
+23 |     #[compute]
+   |     ^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_attribute.rs:17:5
+   |
+17 |     #[compute]
+   |     ^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute does not accept any arguments
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_attribute.rs:13:5
+   |
+13 |     #[compute(x = 8)]
+   |     ^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `compute` attribute does not accept any arguments
+ --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_attribute.rs:9:5
+  |
+9 |     #[compute(1)]
+  |     ^^^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `compute` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 11 previous errors
+
