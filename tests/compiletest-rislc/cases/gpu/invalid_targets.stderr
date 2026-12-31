@@ -1,0 +1,42 @@
+error: the `gpu` attribute can only be applied to `fn`, `trait`, `impl`, `struct` and `enum` items
+ --> $WORKSPACE/tests/compiletest-rislc/cases/gpu/invalid_targets.rs:5:1
+  |
+5 | #[gpu]
+  | ^^^^^^
+  |
+  = note: this error originates in the attribute macro `gpu` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `gpu` attribute can only be applied to `fn`, `trait`, `impl`, `struct` and `enum` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/gpu/invalid_targets.rs:11:1
+   |
+11 | #[gpu]
+   | ^^^^^^
+   |
+   = note: this error originates in the attribute macro `gpu` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `gpu` attribute can only be applied to `fn`, `trait`, `impl`, `struct` and `enum` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/gpu/invalid_targets.rs:15:1
+   |
+15 | #[gpu]
+   | ^^^^^^
+   |
+   = note: this error originates in the attribute macro `gpu` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `gpu` attribute can only be applied to `fn`, `trait`, `impl`, `struct` and `enum` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/gpu/invalid_targets.rs:19:1
+   |
+19 | #[gpu]
+   | ^^^^^^
+   |
+   = note: this error originates in the attribute macro `gpu` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `gpu` attribute can only be applied to `fn`, `trait`, `impl`, `struct` and `enum` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/gpu/invalid_targets.rs:23:1
+   |
+23 | #[gpu]
+   | ^^^^^^
+   |
+   = note: this error originates in the attribute macro `gpu` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 5 previous errors
+
