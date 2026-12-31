@@ -1,0 +1,10 @@
+error: duplicate `shader_module` attribute definition
+ --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/duplicate_shader_module.rs:5:1
+  |
+5 | #[shader_module]
+  | ^^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `shader_module` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 1 previous error
+
