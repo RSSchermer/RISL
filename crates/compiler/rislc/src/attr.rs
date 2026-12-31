@@ -401,6 +401,15 @@ impl Attr for AttrWorkgroupSize {
                 let y = expect_u32(tcx, &meta_item_list[1])?;
                 let z = expect_u32(tcx, &meta_item_list[2])?;
 
+                for (value, item) in [x, y, z].into_iter().zip(&meta_item_list) {
+                    if value == 0 {
+                        return Err(tcx.dcx().span_err(
+                            item.span(),
+                            "the `workgroup_size` dimensions must be greater than zero",
+                        ));
+                    }
+                }
+
                 return Ok(Some(AttrWorkgroupSize {
                     workgroup_size: (x, y, z),
                     span: attr.span,

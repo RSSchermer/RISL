@@ -1,0 +1,32 @@
+error: expected an unsigned integer literal
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_arguments.rs:30:26
+   |
+30 |     #[workgroup_size(z = -1)]
+   |                          ^
+
+error: expected integer literal
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_arguments.rs:25:26
+   |
+25 |     #[workgroup_size(y = "4")]
+   |                          ^^^
+
+error: expected integer literal
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_arguments.rs:20:26
+   |
+20 |     #[workgroup_size(x = size)]
+   |                          ^^^^
+
+error: unexpected literal in nested attribute, expected ident
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_arguments.rs:15:22
+   |
+15 |     #[workgroup_size(4)]
+   |                      ^
+
+error: unsupported property; expected `x`, `y`, or `z`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_arguments.rs:10:22
+   |
+10 |     #[workgroup_size(w = 4)]
+   |                      ^
+
+error: aborting due to 5 previous errors
+
