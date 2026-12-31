@@ -1,0 +1,42 @@
+error: duplicate `gpu` attribute definition
+ --> $WORKSPACE/tests/compiletest-rislc/cases/gpu/duplicate_gpu.rs:5:1
+  |
+5 | #[gpu]
+  | ^^^^^^
+  |
+  = note: this error originates in the attribute macro `gpu` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: duplicate `gpu` attribute definition
+  --> $WORKSPACE/tests/compiletest-rislc/cases/gpu/duplicate_gpu.rs:10:1
+   |
+10 | #[gpu]
+   | ^^^^^^
+   |
+   = note: this error originates in the attribute macro `gpu` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: duplicate `gpu` attribute definition
+  --> $WORKSPACE/tests/compiletest-rislc/cases/gpu/duplicate_gpu.rs:17:1
+   |
+17 | #[gpu]
+   | ^^^^^^
+   |
+   = note: this error originates in the attribute macro `gpu` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: duplicate `gpu` attribute definition
+  --> $WORKSPACE/tests/compiletest-rislc/cases/gpu/duplicate_gpu.rs:24:1
+   |
+24 | #[gpu]
+   | ^^^^^^
+   |
+   = note: this error originates in the attribute macro `gpu` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: duplicate `gpu` attribute definition
+  --> $WORKSPACE/tests/compiletest-rislc/cases/gpu/duplicate_gpu.rs:31:1
+   |
+31 | #[gpu]
+   | ^^^^^^
+   |
+   = note: this error originates in the attribute macro `gpu` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 5 previous errors
+
