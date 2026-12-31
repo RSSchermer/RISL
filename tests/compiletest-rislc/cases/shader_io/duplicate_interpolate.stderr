@@ -1,0 +1,14 @@
+error: duplicate `interpolate` attribute definition
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/duplicate_interpolate.rs:13:9
+   |
+13 |         #[interpolate(linear, centroid)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: duplicate `interpolate` attribute definition
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/duplicate_interpolate.rs:23:9
+   |
+23 |         #[interpolate(linear, centroid)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 2 previous errors
+

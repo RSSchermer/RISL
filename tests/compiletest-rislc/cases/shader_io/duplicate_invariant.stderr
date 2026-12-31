@@ -1,0 +1,8 @@
+error: duplicate `invariant` attribute definition
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/duplicate_invariant.rs:13:9
+   |
+13 |         #[invariant]
+   |         ^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+

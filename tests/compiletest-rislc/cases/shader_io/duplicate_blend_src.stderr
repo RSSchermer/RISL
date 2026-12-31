@@ -1,0 +1,8 @@
+error: duplicate `blend_src` attribute definition
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/duplicate_blend_src.rs:13:9
+   |
+13 |         #[blend_src(0)]
+   |         ^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
