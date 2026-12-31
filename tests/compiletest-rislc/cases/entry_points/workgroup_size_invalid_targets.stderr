@@ -1,0 +1,74 @@
+error: the `workgroup_size` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_invalid_targets.rs:49:5
+   |
+49 |     #[workgroup_size(x = 8)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `workgroup_size` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `workgroup_size` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_invalid_targets.rs:43:5
+   |
+43 |     #[workgroup_size(x = 8)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `workgroup_size` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `workgroup_size` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_invalid_targets.rs:39:5
+   |
+39 |     #[workgroup_size(x = 8)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `workgroup_size` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `workgroup_size` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_invalid_targets.rs:35:5
+   |
+35 |     #[workgroup_size(x = 8)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `workgroup_size` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `workgroup_size` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_invalid_targets.rs:31:5
+   |
+31 |     #[workgroup_size(x = 8)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `workgroup_size` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `workgroup_size` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_invalid_targets.rs:27:5
+   |
+27 |     #[workgroup_size(x = 8)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `workgroup_size` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `workgroup_size` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_invalid_targets.rs:21:5
+   |
+21 |     #[workgroup_size(x = 8)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `workgroup_size` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `workgroup_size` attribute can only be applied to functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_invalid_targets.rs:15:5
+   |
+15 |     #[workgroup_size(x = 8)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `workgroup_size` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `workgroup_size` attribute can only be applied to functions
+ --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_invalid_targets.rs:9:5
+  |
+9 |     #[workgroup_size(x = 8)]
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `workgroup_size` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 9 previous errors
+
