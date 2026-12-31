@@ -724,8 +724,7 @@ impl Attr for AttrInterpolate {
     }
 }
 
-/// Decorates function parameters or struct fields (for `fn` or `struct` items that must be owned by
-/// a `mod` with the `#[shader_module]` attribute) to specify a shader IO binding location.
+/// Decorates struct fields to specify a shader IO binding location.
 ///
 /// See also [risl::location]
 #[derive(Debug)]
@@ -742,6 +741,13 @@ impl Attr for AttrBlendSrc {
             Target::Field => true,
             _ => false,
         }
+    }
+
+    fn report_invalid_target(&self, tcx: TyCtxt<'_>, span: Span) {
+        tcx.dcx().span_err(
+            span,
+            "the `blend_src` attribute is only valid on struct fields",
+        );
     }
 }
 

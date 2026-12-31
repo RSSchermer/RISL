@@ -1,0 +1,14 @@
+error: the `blend_src` attribute is only valid on struct fields
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/blend_src_invalid_target.rs:12:9
+   |
+12 |         #[blend_src(0)]
+   |         ^^^^^^^^^^^^^^^
+
+error: the `blend_src` attribute is only valid on struct fields
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/blend_src_invalid_target.rs:16:9
+   |
+16 |         #[blend_src(1)]
+   |         ^^^^^^^^^^^^^^^
+
+error: aborting due to 2 previous errors
+
