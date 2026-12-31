@@ -452,6 +452,16 @@ impl Attr for AttrWorkgroupSize {
             _ => false,
         }
     }
+
+    fn report_invalid_target(&self, tcx: TyCtxt<'_>, span: Span) {
+        let mut diagnostic = tcx.dcx().struct_span_err(
+            span,
+            "the `workgroup_size` attribute can only be applied to free functions",
+        );
+        diagnostic
+            .note("the `workgroup_size` attribute cannot be used in `impl` or `trait` blocks");
+        diagnostic.emit();
+    }
 }
 
 /// Decorates `fn` items (that must be owned by a `mod` with the `#[shader_module]` attribute) to

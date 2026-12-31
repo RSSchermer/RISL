@@ -1,0 +1,38 @@
+error: the `workgroup_size` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_associated_fn.rs:22:9
+   |
+22 |         #[workgroup_size(x = 8)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: the `workgroup_size` attribute cannot be used in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `workgroup_size` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `workgroup_size` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_associated_fn.rs:12:9
+   |
+12 |         #[workgroup_size(x = 8)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: the `workgroup_size` attribute cannot be used in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `workgroup_size` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `workgroup_size` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_associated_fn.rs:16:9
+   |
+16 |         #[workgroup_size(x = 8)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: the `workgroup_size` attribute cannot be used in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `workgroup_size` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `workgroup_size` attribute can only be applied to free functions
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/workgroup_size_associated_fn.rs:28:9
+   |
+28 |         #[workgroup_size(x = 8)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: the `workgroup_size` attribute cannot be used in `impl` or `trait` blocks
+   = note: this error originates in the attribute macro `workgroup_size` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 4 previous errors
+
