@@ -1,0 +1,10 @@
+error: duplicate `fragment` attribute definition
+ --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/duplicate_fragment.rs:9:5
+  |
+9 |     #[fragment]
+  |     ^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `fragment` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 1 previous error
+
