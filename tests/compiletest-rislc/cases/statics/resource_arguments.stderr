@@ -1,0 +1,56 @@
+error: expected integer literal
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_arguments.rs:37:37
+   |
+37 |     #[resource(group = 0, binding = "0")]
+   |                                     ^^^
+
+error: expected integer literal
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_arguments.rs:33:37
+   |
+33 |     #[resource(group = 0, binding = index)]
+   |                                     ^^^^^
+
+error: expected integer literal
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_arguments.rs:29:24
+   |
+29 |     #[resource(group = "0", binding = 0)]
+   |                        ^^^
+
+error: expected integer literal
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_arguments.rs:25:24
+   |
+25 |     #[resource(group = index, binding = 0)]
+   |                        ^^^^^
+
+error: unsupported property; expected `group` or `binding`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_arguments.rs:21:40
+   |
+21 |     #[resource(group = 0, binding = 0, unknown = 0)]
+   |                                        ^^^^^^^
+
+error: the `resource` attribute requires a `binding` property
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_arguments.rs:17:5
+   |
+17 |     #[resource(group = 0)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `resource` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `resource` attribute requires a `group` property
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_arguments.rs:13:5
+   |
+13 |     #[resource(binding = 0)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `resource` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: the `resource` attribute requires a `group` property
+ --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_arguments.rs:9:5
+  |
+9 |     #[resource]
+  |     ^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `resource` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: aborting due to 8 previous errors
+

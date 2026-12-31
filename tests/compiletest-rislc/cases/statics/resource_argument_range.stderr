@@ -1,0 +1,14 @@
+error: expected an unsigned 32-bit integer literal
+ --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_argument_range.rs:9:24
+  |
+9 |     #[resource(group = 4294967296, binding = 0)]
+  |                        ^^^^^^^^^^
+
+error: expected an unsigned 32-bit integer literal
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_argument_range.rs:13:37
+   |
+13 |     #[resource(group = 0, binding = 4294967296)]
+   |                                     ^^^^^^^^^^
+
+error: aborting due to 2 previous errors
+
