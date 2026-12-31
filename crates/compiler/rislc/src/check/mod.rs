@@ -1,7 +1,13 @@
-use rustc_hir::intravisit::Visitor;
+mod entry_point;
 
-pub fn check_contextless_attributes() {}
+use crate::context::RislContext;
 
-pub struct CheckContextlessAttributesVisitor;
+/// Runs semantic validation passes after HIR extension construction and before code generation.
+///
+/// Register additional passes here. Each pass reads the completed context and emits diagnostics;
+/// only abort after all passes have run, so independent errors can be reported together.
+pub fn validate(cx: &RislContext<'_>) {
+    entry_point::check(cx);
 
-impl<'hir> Visitor<'hir> for CheckContextlessAttributesVisitor {}
+    cx.tcx().dcx().abort_if_errors();
+}

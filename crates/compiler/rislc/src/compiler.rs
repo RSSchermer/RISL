@@ -25,7 +25,7 @@ use crate::codegen::codegen_shader_modules;
 use crate::context::RislContext;
 use crate::core_shim::ShimDefLookup;
 use crate::task_execution::ExecutionContext;
-use crate::{abi, monomorphize};
+use crate::{abi, check, monomorphize};
 
 /// The header used in an `rlib` archive for the crate's "free items" SLIR-CFG module.
 ///
@@ -59,9 +59,9 @@ pub fn run(args: Vec<String>, ecx: &ExecutionContext) {
     // that they should operate in "request" mode and output tokens from which the RISL compiler can
     // derive a codegen request. The RISL compiler will collect the RISL-specific metadata and will
     // run an additional set of RISL-specific checks to verify that the attributes and the code they
-    // annotate adhere to rules of RISL (TODO: the checks are not yet implemented). If there are no
-    // errors, it will then fulfill the requests made by the code-generation macros by codegen-ing
-    // the requested output and storing the resulting artifacts in the filesystem.
+    // annotate adhere to rules of RISL. If there are no errors, it will then fulfill the requests
+    // made by the code-generation macros by codegen-ing the requested output and storing the
+    // resulting artifacts in the filesystem.
     //
     // The second pass is a regular rustc pass. This pass sets no special signal for the various
     // macros. This causes the various metadata macros to not output anything at all. It also causes
@@ -617,6 +617,8 @@ fn compile_risl(tcx: TyCtxt, ecx: &ExecutionContext) {
         // Apparently, the current crate contains no RISL.
         return;
     }
+
+    check::validate(&cx);
 
     let lib_module = codegen_shader_modules(&cx, ecx);
     let smam = cx.local_smam();

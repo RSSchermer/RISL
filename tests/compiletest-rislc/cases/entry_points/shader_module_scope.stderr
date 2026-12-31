@@ -1,0 +1,74 @@
+error: entry-point functions must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/shader_module_scope.rs:13:1
+   |
+13 | fn root_compute() {}
+   | ^^^^^^^^^^^^^^^^^
+
+error: entry-point functions must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/shader_module_scope.rs:17:1
+   |
+17 | fn root_vertex() -> VertexOutput {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: entry-point functions must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/shader_module_scope.rs:25:1
+   |
+25 | fn root_fragment() {}
+   | ^^^^^^^^^^^^^^^^^^
+
+error: entry-point functions must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/shader_module_scope.rs:32:5
+   |
+32 |     fn ordinary_compute() {}
+   |     ^^^^^^^^^^^^^^^^^^^^^
+
+error: entry-point functions must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/shader_module_scope.rs:36:5
+   |
+36 |     fn ordinary_vertex() -> VertexOutput {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: entry-point functions must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/shader_module_scope.rs:44:5
+   |
+44 |     fn ordinary_fragment() {}
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+
+error: entry-point functions must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/shader_module_scope.rs:74:9
+   |
+74 |         fn nested_compute() {}
+   |         ^^^^^^^^^^^^^^^^^^^
+
+error: entry-point functions must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/shader_module_scope.rs:78:9
+   |
+78 |         fn nested_vertex() -> VertexOutput {
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: entry-point functions must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/shader_module_scope.rs:86:9
+   |
+86 |         fn nested_fragment() {}
+   |         ^^^^^^^^^^^^^^^^^^^^
+
+error: entry-point functions must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/shader_module_scope.rs:92:9
+   |
+92 |         fn local_compute() {}
+   |         ^^^^^^^^^^^^^^^^^^
+
+error: entry-point functions must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/shader_module_scope.rs:96:9
+   |
+96 |         fn local_vertex() -> VertexOutput {
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: entry-point functions must be declared directly inside a `shader_module` module
+   --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/shader_module_scope.rs:104:9
+    |
+104 |         fn local_fragment() {}
+    |         ^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 12 previous errors
+
