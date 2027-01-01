@@ -700,6 +700,9 @@ pub struct AttrInterpolate {
 
 impl Attr for AttrInterpolate {
     fn try_from_ast(tcx: TyCtxt<'_>, attr: &AttrItem) -> Result<Option<Self>, ErrorGuaranteed> {
+        use InterpolationSamplingName::{Center, Centroid, Either, First, Sample};
+        use InterpolationTypeName::{Flat, Linear, Perspective};
+
         if attr_matches_name(attr, "interpolate") {
             if let Some(meta_item_list) = meta_item_list(attr)
                 && (1..=2).contains(&meta_item_list.len())
@@ -709,6 +712,25 @@ impl Attr for AttrInterpolate {
                     .get(1)
                     .map(|item| expect_interpolation_sampling_name(tcx, item))
                     .transpose()?;
+
+                let error = match (type_name, sampling_name) {
+                    (Perspective, Some(First | Either)) => Some(
+                        "the `perspective` interpolation type requires sampling mode `center`, \
+                        `centroid`, or `sample`",
+                    ),
+                    (Linear, Some(First | Either)) => Some(
+                        "the `linear` interpolation type requires sampling mode `center`, \
+                        `centroid`, or `sample`",
+                    ),
+                    (Flat, Some(Center | Centroid | Sample)) => Some(
+                        "the `flat` interpolation type requires sampling mode `first` or `either`",
+                    ),
+                    _ => None,
+                };
+
+                if let Some(error) = error {
+                    return Err(tcx.dcx().span_err(attr.span, error));
+                }
 
                 return Ok(Option::from(AttrInterpolate {
                     type_name,

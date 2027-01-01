@@ -1,0 +1,86 @@
+error: the `perspective` interpolation type requires sampling mode `center`, `centroid`, or `sample`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_sampling.rs:12:9
+   |
+12 |         #[interpolate(perspective, first)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `perspective` interpolation type requires sampling mode `center`, `centroid`, or `sample`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_sampling.rs:16:9
+   |
+16 |         #[interpolate(perspective, either)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `linear` interpolation type requires sampling mode `center`, `centroid`, or `sample`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_sampling.rs:20:9
+   |
+20 |         #[interpolate(linear, first)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `linear` interpolation type requires sampling mode `center`, `centroid`, or `sample`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_sampling.rs:24:9
+   |
+24 |         #[interpolate(linear, either)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `flat` interpolation type requires sampling mode `first` or `either`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_sampling.rs:28:9
+   |
+28 |         #[interpolate(flat, center)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `flat` interpolation type requires sampling mode `first` or `either`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_sampling.rs:32:9
+   |
+32 |         #[interpolate(flat, centroid)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `flat` interpolation type requires sampling mode `first` or `either`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_sampling.rs:36:9
+   |
+36 |         #[interpolate(flat, sample)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `perspective` interpolation type requires sampling mode `center`, `centroid`, or `sample`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_sampling.rs:45:9
+   |
+45 |         #[interpolate(perspective, first)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `perspective` interpolation type requires sampling mode `center`, `centroid`, or `sample`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_sampling.rs:49:9
+   |
+49 |         #[interpolate(perspective, either)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `linear` interpolation type requires sampling mode `center`, `centroid`, or `sample`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_sampling.rs:53:9
+   |
+53 |         #[interpolate(linear, first)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `linear` interpolation type requires sampling mode `center`, `centroid`, or `sample`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_sampling.rs:57:9
+   |
+57 |         #[interpolate(linear, either)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `flat` interpolation type requires sampling mode `first` or `either`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_sampling.rs:61:9
+   |
+61 |         #[interpolate(flat, center)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `flat` interpolation type requires sampling mode `first` or `either`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_sampling.rs:65:9
+   |
+65 |         #[interpolate(flat, centroid)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the `flat` interpolation type requires sampling mode `first` or `either`
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_io/interpolate_sampling.rs:69:9
+   |
+69 |         #[interpolate(flat, sample)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 14 previous errors
+
