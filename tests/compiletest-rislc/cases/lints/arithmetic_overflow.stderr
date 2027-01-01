@@ -1,21 +1,21 @@
 error: this arithmetic operation will overflow
- --> $WORKSPACE/tests/compiletest-rislc/cases/lints/arithmetic_overflow.rs:9:9
-  |
-9 |         u32::MAX + 1
-  |         ^^^^^^^^^^^^ attempt to compute `u32::MAX + 1_u32`, which would overflow
-  |
-  = note: `#[deny(arithmetic_overflow)]` on by default
+  --> $WORKSPACE/tests/compiletest-rislc/cases/lints/arithmetic_overflow.rs:12:9
+   |
+12 |         u32::MAX + 1
+   |         ^^^^^^^^^^^^ attempt to compute `u32::MAX + 1_u32`, which would overflow
+   |
+   = note: `#[deny(arithmetic_overflow)]` on by default
 
 error: this arithmetic operation will overflow
-  --> $WORKSPACE/tests/compiletest-rislc/cases/lints/arithmetic_overflow.rs:14:9
+  --> $WORKSPACE/tests/compiletest-rislc/cases/lints/arithmetic_overflow.rs:17:9
    |
-14 |         -i32::MIN
+17 |         -i32::MIN
    |         ^^^^^^^^^ attempt to negate `i32::MIN`, which would overflow
 
 error: this arithmetic operation will overflow
-  --> $WORKSPACE/tests/compiletest-rislc/cases/lints/arithmetic_overflow.rs:19:9
+  --> $WORKSPACE/tests/compiletest-rislc/cases/lints/arithmetic_overflow.rs:22:9
    |
-19 |         1 << 32
+22 |         1 << 32
    |         ^^^^^^^ attempt to shift left by `32_i32`, which would overflow
 
 error: aborting due to 3 previous errors
