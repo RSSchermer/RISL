@@ -1,0 +1,20 @@
+error: entry-point functions must not have generic parameters
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_generics.rs:15:16
+   |
+15 |     fn lifetime<'a>() {}
+   |                ^^^^
+
+error: entry-point functions must not have generic parameters
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_generics.rs:19:22
+   |
+19 |     fn type_parameter<T>() {}
+   |                      ^^^
+
+error: entry-point functions must not have generic parameters
+  --> $WORKSPACE/tests/compiletest-rislc/cases/entry_points/compute_generics.rs:23:23
+   |
+23 |     fn const_parameter<const N: u32>() {}
+   |                       ^^^^^^^^^^^^^^
+
+error: aborting due to 3 previous errors
+
