@@ -1,0 +1,80 @@
+error: items directly inside a shader module must be private to that module
+ --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/visibility.rs:9:5
+  |
+9 |     pub fn public_function() {}
+  |     ^^^
+
+error: items directly inside a shader module must be private to that module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/visibility.rs:12:5
+   |
+12 |     pub(crate) fn crate_function() {}
+   |     ^^^^^^^^^^
+
+error: items directly inside a shader module must be private to that module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/visibility.rs:15:5
+   |
+15 |     pub(super) fn parent_function() {}
+   |     ^^^^^^^^^^
+
+error: items directly inside a shader module must be private to that module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/visibility.rs:18:5
+   |
+18 |     pub struct PublicStruct;
+   |     ^^^
+
+error: items directly inside a shader module must be private to that module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/visibility.rs:21:5
+   |
+21 |     pub(crate) enum CrateEnum {
+   |     ^^^^^^^^^^
+
+error: items directly inside a shader module must be private to that module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/visibility.rs:26:5
+   |
+26 |     pub(super) trait ParentTrait {}
+   |     ^^^^^^^^^^
+
+error: items directly inside a shader module must be private to that module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/visibility.rs:29:5
+   |
+29 |     pub type PublicAlias = u32;
+   |     ^^^
+
+error: items directly inside a shader module must be private to that module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/visibility.rs:32:5
+   |
+32 |     pub(crate) const CRATE_CONSTANT: u32 = 1;
+   |     ^^^^^^^^^^
+
+error: items directly inside a shader module must be private to that module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/visibility.rs:36:5
+   |
+36 |     pub static PUBLIC_RESOURCE: Storage<u32>;
+   |     ^^^
+
+error: items directly inside a shader module must be private to that module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/visibility.rs:40:5
+   |
+40 |     pub(crate) static CRATE_WORKGROUP: Workgroup<u32>;
+   |     ^^^^^^^^^^
+
+error: items directly inside a shader module must be private to that module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/visibility.rs:43:5
+   |
+43 |     pub(super) mod parent_module {}
+   |     ^^^^^^^^^^
+
+error: items directly inside a shader module must be private to that module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/visibility.rs:46:5
+   |
+46 |     pub use core::ops::Add;
+   |     ^^^
+
+error: items directly inside a shader module must be private to that module
+   --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/visibility.rs:100:9
+    |
+100 |         pub(in crate::outer) fn ancestor_function() {}
+    |         ^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 13 previous errors
+
