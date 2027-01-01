@@ -25,8 +25,11 @@ pub fn check(cx: &RislContext<'_>) {
                 StaticExt::Workgroup => {}
             }
 
-            if matches!(ext, StaticExt::Uniform(_)) {
-                resource_payload::check_uniform(cx, def_id);
+            match ext {
+                StaticExt::Uniform(_) => resource_payload::check_uniform(cx, def_id),
+                StaticExt::Storage(_) => resource_payload::check_storage(cx, def_id),
+                StaticExt::StorageMut(_) => resource_payload::check_storage_mut(cx, def_id),
+                StaticExt::Workgroup => {}
             }
         }
     }

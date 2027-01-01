@@ -1,0 +1,191 @@
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:24:29
+   |
+24 |     static BOOL: StorageMut<bool>;
+   |                             ^^^^
+   |
+   = note: `bool` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:28:30
+   |
+28 |     static USIZE: StorageMut<usize>;
+   |                              ^^^^^
+   |
+   = note: `usize` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:32:30
+   |
+32 |     static ISIZE: StorageMut<isize>;
+   |                              ^^^^^
+   |
+   = note: `isize` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:36:27
+   |
+36 |     static U8: StorageMut<u8>;
+   |                           ^^
+   |
+   = note: `u8` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:40:28
+   |
+40 |     static U64: StorageMut<u64>;
+   |                            ^^^
+   |
+   = note: `u64` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:44:28
+   |
+44 |     static F64: StorageMut<f64>;
+   |                            ^^^
+   |
+   = note: `f64` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:48:30
+   |
+48 |     static ARRAY: StorageMut<[[bool; 2]; 3]>;
+   |                              ^^^^^^^^^^^^^^
+   |
+   = note: `bool` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:52:36
+   |
+52 |     static EMPTY_ARRAY: StorageMut<[bool; 0]>;
+   |                                    ^^^^^^^^^
+   |
+   = note: `bool` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:56:35
+   |
+56 |     static BOOL_SLICE: StorageMut<[bool]>;
+   |                                   ^^^^^^
+   |
+   = note: `bool` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:60:36
+   |
+60 |     static USIZE_SLICE: StorageMut<[usize]>;
+   |                                    ^^^^^^^
+   |
+   = note: `usize` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:64:36
+   |
+64 |     static ISIZE_SLICE: StorageMut<[isize]>;
+   |                                    ^^^^^^^
+   |
+   = note: `isize` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:77:31
+   |
+73 |         index: usize,
+   |         ------------ field `index` has an incompatible type
+...
+77 |     static NESTED: StorageMut<Nested<[Inner; 2]>>;
+   |                               ^^^^^^^^^^^^^^^^^^
+   |
+   = note: `usize` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:81:35
+   |
+69 |         values: T,
+   |         --------- field `values` has an incompatible type
+...
+81 |     static SLICE_TAIL: StorageMut<Nested<[bool]>>;
+   |                                   ^^^^^^^^^^^^^^
+   |
+   = note: `bool` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:85:37
+   |
+16 |     flag: bool,
+   |     ---------- field `flag` has an incompatible type
+...
+85 |     static STRUCT_SLICE: StorageMut<[InvalidGpuData]>;
+   |                                     ^^^^^^^^^^^^^^^^
+   |
+   = note: `bool` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:89:33
+   |
+89 |     static CPU_ONLY: StorageMut<CpuOnly>;
+   |                                 ^^^^^^^
+   |
+   = note: `CpuOnly` is not StorageMut-compatible
+   = note: struct payload types must be marked with `#[gpu]` or defined inside a shader module
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:97:29
+   |
+97 |     static ENUM: StorageMut<Enum>;
+   |                             ^^^^
+   |
+   = note: `shader::Enum` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:101:30
+    |
+101 |     static TUPLE: StorageMut<(u32, f32)>;
+    |                              ^^^^^^^^^^
+    |
+    = note: `(u32, f32)` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:105:34
+    |
+105 |     static REFERENCE: StorageMut<&'static u32>;
+    |                                  ^^^^^^^^^^^^
+    |
+    = note: `&u32` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:109:40
+    |
+109 |     static SLICE_REFERENCE: StorageMut<&'static [u32]>;
+    |                                        ^^^^^^^^^^^^^^
+    |
+    = note: `&[u32]` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:113:41
+    |
+113 |     static FUNCTION_POINTER: StorageMut<fn()>;
+    |                                         ^^^^
+    |
+    = note: `fn()` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:119:19
+    |
+ 69 |         values: T,
+    |         --------- field `values` has an incompatible type
+...
+119 |     static ALIAS: InvalidAlias;
+    |                   ^^^^^^^^^^^^
+    |
+    = note: `isize` is not StorageMut-compatible
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:133:24
+    |
+133 |     static PROJECTION: <Invalid as Payload>::Value;
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `bool` is not StorageMut-compatible
+
+error: aborting due to 22 previous errors
+

@@ -7,6 +7,35 @@ use rustc_span::def_id::{DefId, LocalDefId};
 use crate::context::RislContext;
 
 pub fn check_uniform(cx: &RislContext<'_>, def_id: LocalDefId) {
+    check_payload(cx, def_id, PayloadKind::Uniform);
+}
+
+pub fn check_storage(cx: &RislContext<'_>, def_id: LocalDefId) {
+    check_payload(cx, def_id, PayloadKind::Storage);
+}
+
+pub fn check_storage_mut(cx: &RislContext<'_>, def_id: LocalDefId) {
+    check_payload(cx, def_id, PayloadKind::StorageMut);
+}
+
+#[derive(Clone, Copy)]
+enum PayloadKind {
+    Uniform,
+    Storage,
+    StorageMut,
+}
+
+impl PayloadKind {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Uniform => "Uniform",
+            Self::Storage => "Storage",
+            Self::StorageMut => "StorageMut",
+        }
+    }
+}
+
+fn check_payload(cx: &RislContext<'_>, def_id: LocalDefId, kind: PayloadKind) {
     let tcx = cx.tcx();
     let ty = tcx.normalize_erasing_regions(
         TypingEnv::fully_monomorphized(),
@@ -17,17 +46,19 @@ pub fn check_uniform(cx: &RislContext<'_>, def_id: LocalDefId) {
         return;
     };
 
-    let mut validator = UniformValidator {
+    let mut validator = PayloadValidator {
         cx,
+        kind,
         checked: FxHashMap::default(),
     };
 
     if let Err(incompatible) = validator.check_ty(args.type_at(0)) {
+        let name = kind.name();
         let mut diagnostic = tcx.dcx().struct_span_err(
             payload_span(cx, def_id),
-            "the payload type of a `Uniform` resource must be Uniform-compatible",
+            format!("the payload type of a `{name}` resource must be {name}-compatible"),
         );
-        diagnostic.note(format!("`{}` is not Uniform-compatible", incompatible.ty));
+        diagnostic.note(format!("`{}` is not {name}-compatible", incompatible.ty));
 
         if let Some(field) = incompatible.field {
             diagnostic.span_label(
@@ -68,12 +99,13 @@ struct IncompatibleType<'tcx> {
     missing_gpu: bool,
 }
 
-struct UniformValidator<'cx, 'tcx> {
+struct PayloadValidator<'cx, 'tcx> {
     cx: &'cx RislContext<'tcx>,
+    kind: PayloadKind,
     checked: FxHashMap<Ty<'tcx>, Result<(), IncompatibleType<'tcx>>>,
 }
 
-impl<'tcx> UniformValidator<'_, 'tcx> {
+impl<'tcx> PayloadValidator<'_, 'tcx> {
     fn check_ty(&mut self, ty: Ty<'tcx>) -> Result<(), IncompatibleType<'tcx>> {
         let tcx = self.cx.tcx();
 
@@ -108,6 +140,11 @@ impl<'tcx> UniformValidator<'_, 'tcx> {
                 }
 
                 result
+            }
+            ty::Slice(element)
+                if matches!(self.kind, PayloadKind::Storage | PayloadKind::StorageMut) =>
+            {
+                self.check_ty(element)
             }
             _ => Err(IncompatibleType {
                 ty,

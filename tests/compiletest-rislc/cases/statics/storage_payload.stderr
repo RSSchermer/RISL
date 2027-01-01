@@ -1,0 +1,191 @@
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:24:26
+   |
+24 |     static BOOL: Storage<bool>;
+   |                          ^^^^
+   |
+   = note: `bool` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:28:27
+   |
+28 |     static USIZE: Storage<usize>;
+   |                           ^^^^^
+   |
+   = note: `usize` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:32:27
+   |
+32 |     static ISIZE: Storage<isize>;
+   |                           ^^^^^
+   |
+   = note: `isize` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:36:24
+   |
+36 |     static U8: Storage<u8>;
+   |                        ^^
+   |
+   = note: `u8` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:40:25
+   |
+40 |     static U64: Storage<u64>;
+   |                         ^^^
+   |
+   = note: `u64` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:44:25
+   |
+44 |     static F64: Storage<f64>;
+   |                         ^^^
+   |
+   = note: `f64` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:48:27
+   |
+48 |     static ARRAY: Storage<[[bool; 2]; 3]>;
+   |                           ^^^^^^^^^^^^^^
+   |
+   = note: `bool` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:52:33
+   |
+52 |     static EMPTY_ARRAY: Storage<[bool; 0]>;
+   |                                 ^^^^^^^^^
+   |
+   = note: `bool` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:56:32
+   |
+56 |     static BOOL_SLICE: Storage<[bool]>;
+   |                                ^^^^^^
+   |
+   = note: `bool` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:60:33
+   |
+60 |     static USIZE_SLICE: Storage<[usize]>;
+   |                                 ^^^^^^^
+   |
+   = note: `usize` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:64:33
+   |
+64 |     static ISIZE_SLICE: Storage<[isize]>;
+   |                                 ^^^^^^^
+   |
+   = note: `isize` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:77:28
+   |
+73 |         index: usize,
+   |         ------------ field `index` has an incompatible type
+...
+77 |     static NESTED: Storage<Nested<[Inner; 2]>>;
+   |                            ^^^^^^^^^^^^^^^^^^
+   |
+   = note: `usize` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:81:32
+   |
+69 |         values: T,
+   |         --------- field `values` has an incompatible type
+...
+81 |     static SLICE_TAIL: Storage<Nested<[bool]>>;
+   |                                ^^^^^^^^^^^^^^
+   |
+   = note: `bool` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:85:34
+   |
+16 |     flag: bool,
+   |     ---------- field `flag` has an incompatible type
+...
+85 |     static STRUCT_SLICE: Storage<[InvalidGpuData]>;
+   |                                  ^^^^^^^^^^^^^^^^
+   |
+   = note: `bool` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:89:30
+   |
+89 |     static CPU_ONLY: Storage<CpuOnly>;
+   |                              ^^^^^^^
+   |
+   = note: `CpuOnly` is not Storage-compatible
+   = note: struct payload types must be marked with `#[gpu]` or defined inside a shader module
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:97:26
+   |
+97 |     static ENUM: Storage<Enum>;
+   |                          ^^^^
+   |
+   = note: `shader::Enum` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:101:27
+    |
+101 |     static TUPLE: Storage<(u32, f32)>;
+    |                           ^^^^^^^^^^
+    |
+    = note: `(u32, f32)` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:105:31
+    |
+105 |     static REFERENCE: Storage<&'static u32>;
+    |                               ^^^^^^^^^^^^
+    |
+    = note: `&u32` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:109:37
+    |
+109 |     static SLICE_REFERENCE: Storage<&'static [u32]>;
+    |                                     ^^^^^^^^^^^^^^
+    |
+    = note: `&[u32]` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:113:38
+    |
+113 |     static FUNCTION_POINTER: Storage<fn()>;
+    |                                      ^^^^
+    |
+    = note: `fn()` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:119:19
+    |
+ 69 |         values: T,
+    |         --------- field `values` has an incompatible type
+...
+119 |     static ALIAS: InvalidAlias;
+    |                   ^^^^^^^^^^^^
+    |
+    = note: `isize` is not Storage-compatible
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:133:24
+    |
+133 |     static PROJECTION: <Invalid as Payload>::Value;
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `bool` is not Storage-compatible
+
+error: aborting due to 22 previous errors
+
