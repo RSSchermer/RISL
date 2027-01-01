@@ -148,7 +148,10 @@ impl<'tcx> RislContext<'tcx> {
             parent = tcx.opt_parent(parent_id);
         }
 
-        self.gpu_ty_decl_cache.write().unwrap().insert(def_id, false);
+        self.gpu_ty_decl_cache
+            .write()
+            .unwrap()
+            .insert(def_id, false);
 
         false
     }
