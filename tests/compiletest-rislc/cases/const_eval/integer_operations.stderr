@@ -1,31 +1,31 @@
 error[E0080]: attempt to divide `1_u32` by zero
-  --> $WORKSPACE/tests/compiletest-rislc/cases/const_eval/integer_operations.rs:7:35
-  |
-7 |     const DIVISION_BY_ZERO: u32 = 1 / 0;
-  |                                   ^^^^^ evaluation of `shader::DIVISION_BY_ZERO` failed here
+  --> $WORKSPACE/tests/compiletest-rislc/cases/const_eval/integer_operations.rs:13:35
+   |
+13 |     const DIVISION_BY_ZERO: u32 = 1 / 0;
+   |                                   ^^^^^ evaluation of `shader::DIVISION_BY_ZERO` failed here
 
 error[E0080]: attempt to calculate the remainder of `1_u32` with a divisor of zero
-  --> $WORKSPACE/tests/compiletest-rislc/cases/const_eval/integer_operations.rs:10:36
+  --> $WORKSPACE/tests/compiletest-rislc/cases/const_eval/integer_operations.rs:16:36
    |
-10 |     const REMAINDER_BY_ZERO: u32 = 1 % 0;
+16 |     const REMAINDER_BY_ZERO: u32 = 1 % 0;
    |                                    ^^^^^ evaluation of `shader::REMAINDER_BY_ZERO` failed here
 
 error[E0080]: attempt to compute `u32::MAX + 1_u32`, which would overflow
-  --> $WORKSPACE/tests/compiletest-rislc/cases/const_eval/integer_operations.rs:13:36
+  --> $WORKSPACE/tests/compiletest-rislc/cases/const_eval/integer_operations.rs:19:36
    |
-13 |     const ADDITION_OVERFLOW: u32 = u32::MAX + 1;
+19 |     const ADDITION_OVERFLOW: u32 = u32::MAX + 1;
    |                                    ^^^^^^^^^^^^ evaluation of `shader::ADDITION_OVERFLOW` failed here
 
 error[E0080]: attempt to negate `i32::MIN`, which would overflow
-  --> $WORKSPACE/tests/compiletest-rislc/cases/const_eval/integer_operations.rs:16:36
+  --> $WORKSPACE/tests/compiletest-rislc/cases/const_eval/integer_operations.rs:22:36
    |
-16 |     const NEGATION_OVERFLOW: i32 = -i32::MIN;
+22 |     const NEGATION_OVERFLOW: i32 = -i32::MIN;
    |                                    ^^^^^^^^^ evaluation of `shader::NEGATION_OVERFLOW` failed here
 
 error[E0080]: attempt to shift left by `32_i32`, which would overflow
-  --> $WORKSPACE/tests/compiletest-rislc/cases/const_eval/integer_operations.rs:19:33
+  --> $WORKSPACE/tests/compiletest-rislc/cases/const_eval/integer_operations.rs:25:33
    |
-19 |     const SHIFT_OVERFLOW: u32 = 1 << 32;
+25 |     const SHIFT_OVERFLOW: u32 = 1 << 32;
    |                                 ^^^^^^^ evaluation of `shader::SHIFT_OVERFLOW` failed here
 
 error: aborting due to 5 previous errors

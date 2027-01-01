@@ -1,3 +1,6 @@
+// Keep diagnostic ordering stable during constant evaluation.
+//@ compile-flags: -Zthreads=1
+
 #![allow(dead_code, arithmetic_overflow, unconditional_panic)]
 
 use risl::prelude::*;
