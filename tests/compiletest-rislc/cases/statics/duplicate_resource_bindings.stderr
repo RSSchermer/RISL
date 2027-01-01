@@ -1,0 +1,38 @@
+error: resource binding (group = 0, binding = 0) is already used in this shader module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/duplicate_resource_bindings.rs:12:5
+   |
+ 9 |     #[resource(group = 0, binding = 0)]
+   |     ----------------------------------- first use of this resource binding
+...
+12 |     #[resource(group = 0, binding = 0)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: resource binding (group = 0, binding = 0) is already used in this shader module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/duplicate_resource_bindings.rs:16:5
+   |
+ 9 |     #[resource(group = 0, binding = 0)]
+   |     ----------------------------------- first use of this resource binding
+...
+16 |     #[resource(group = 0, binding = 0)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: resource binding (group = 2, binding = 3) is already used in this shader module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/duplicate_resource_bindings.rs:23:5
+   |
+20 |     #[resource(group = 2, binding = 3)]
+   |     ----------------------------------- first use of this resource binding
+...
+23 |     #[resource(binding = 3, group = 2)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: resource binding (group = 2, binding = 3) is already used in this shader module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/duplicate_resource_bindings.rs:27:5
+   |
+20 |     #[resource(group = 2, binding = 3)]
+   |     ----------------------------------- first use of this resource binding
+...
+27 |     #[resource(group = 2, binding = 3)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 4 previous errors
+
