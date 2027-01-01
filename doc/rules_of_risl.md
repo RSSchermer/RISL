@@ -832,13 +832,13 @@ The following are Uniform-compatible types:
 - `risl::vector::vec4_f32`
 - `risl::matrix::mat2x2_f32`
 - `risl::matrix::mat2x3_f32`
-- `risl::matrix::mat2x3_f32`
+- `risl::matrix::mat2x4_f32`
 - `risl::matrix::mat3x2_f32`
 - `risl::matrix::mat3x3_f32`
-- `risl::matrix::mat3x3_f32`
+- `risl::matrix::mat3x4_f32`
 - `risl::matrix::mat4x2_f32`
 - `risl::matrix::mat4x3_f32`
-- `risl::matrix::mat4x3_f32`
+- `risl::matrix::mat4x4_f32`
 - An array type `[T; N]` where `T` is a Uniform-compatible type
 - A struct type that is a [GPU-compatible type](#gpu-compatible-types) whose fields are all Uniform-compatible types
 
@@ -867,13 +867,13 @@ The following are Storage-compatible types:
 - `risl::vector::vec4_f32`
 - `risl::matrix::mat2x2_f32`
 - `risl::matrix::mat2x3_f32`
-- `risl::matrix::mat2x3_f32`
+- `risl::matrix::mat2x4_f32`
 - `risl::matrix::mat3x2_f32`
 - `risl::matrix::mat3x3_f32`
-- `risl::matrix::mat3x3_f32`
+- `risl::matrix::mat3x4_f32`
 - `risl::matrix::mat4x2_f32`
 - `risl::matrix::mat4x3_f32`
-- `risl::matrix::mat4x3_f32`
+- `risl::matrix::mat4x4_f32`
 - An array type `[T; N]` where `T` is a Storage-compatible type
 - A slice type `[T]` where `T` is a Storage-compatible type
 - A struct type that is a [GPU-compatible type](#gpu-compatible-types) whose fields are all Storage-compatible types
@@ -902,13 +902,13 @@ The following are StorageMut-compatible types:
 - `risl::vector::vec4_f32`
 - `risl::matrix::mat2x2_f32`
 - `risl::matrix::mat2x3_f32`
-- `risl::matrix::mat2x3_f32`
+- `risl::matrix::mat2x4_f32`
 - `risl::matrix::mat3x2_f32`
 - `risl::matrix::mat3x3_f32`
-- `risl::matrix::mat3x3_f32`
+- `risl::matrix::mat3x4_f32`
 - `risl::matrix::mat4x2_f32`
 - `risl::matrix::mat4x3_f32`
-- `risl::matrix::mat4x3_f32`
+- `risl::matrix::mat4x4_f32`
 - TODO: atomic types
 - An array type `[T; N]` where `T` is a StorageMut-compatible type
 - A slice type `[T]` where `T` is a StorageMut-compatible type
@@ -941,13 +941,13 @@ The following are WorkgroupShared-compatible types:
 - `risl::vector::vec4_f32`
 - `risl::matrix::mat2x2_f32`
 - `risl::matrix::mat2x3_f32`
-- `risl::matrix::mat2x3_f32`
+- `risl::matrix::mat2x4_f32`
 - `risl::matrix::mat3x2_f32`
 - `risl::matrix::mat3x3_f32`
-- `risl::matrix::mat3x3_f32`
+- `risl::matrix::mat3x4_f32`
 - `risl::matrix::mat4x2_f32`
 - `risl::matrix::mat4x3_f32`
-- `risl::matrix::mat4x3_f32`
+- `risl::matrix::mat4x4_f32`
 - TODO: atomic types
 - An array type `[T; N]` where `T` is a WorkgroupShared-compatible type
 - A struct type that is a [GPU-compatible type](#gpu-compatible-types) whose fields are all WorkgroupShared-compatible 
