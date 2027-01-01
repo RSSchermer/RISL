@@ -1,0 +1,32 @@
+error: statics inside shader modules must have a `resource` or `workgroup_shared` attribute
+ --> $WORKSPACE/tests/compiletest-rislc/cases/statics/missing_attribute.rs:7:5
+  |
+7 |     static DIRECT: u32 = 1;
+  |     ^^^^^^^^^^^^^^^^^^
+
+error: statics inside shader modules must have a `resource` or `workgroup_shared` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/missing_attribute.rs:11:9
+   |
+11 |         static NESTED: u32 = 1;
+   |         ^^^^^^^^^^^^^^^^^^
+
+error: statics inside shader modules must have a `resource` or `workgroup_shared` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/missing_attribute.rs:15:13
+   |
+15 |             static DEEPER: u32 = 1;
+   |             ^^^^^^^^^^^^^^^^^^
+
+error: statics inside shader modules must have a `resource` or `workgroup_shared` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/missing_attribute.rs:21:9
+   |
+21 |         static LOCAL: u32 = 1;
+   |         ^^^^^^^^^^^^^^^^^
+
+error: statics inside shader modules must have a `resource` or `workgroup_shared` attribute
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/missing_attribute.rs:25:13
+   |
+25 |             static LOCAL_MODULE: u32 = 1;
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 5 previous errors
+

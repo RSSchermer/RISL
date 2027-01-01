@@ -66,6 +66,9 @@ fn check_shader_module_item(cx: &RislContext<'_>, item: &Item<'_>, shader_module
     let message = match item.kind {
         ItemKind::Union(..) => "shader modules must not contain `union` items",
         ItemKind::ForeignMod { .. } => "shader modules must not contain `extern` blocks",
+        ItemKind::Static(..) if !cx.hir_ext().static_ext.contains_key(&item.item_id()) => {
+            "statics inside shader modules must have a `resource` or `workgroup_shared` attribute"
+        }
         _ => return,
     };
 
