@@ -1,0 +1,44 @@
+error: workgroup-shared statics must be declared directly inside a `shader_module` module
+ --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_shared_shader_module_scope.rs:6:1
+  |
+6 | static ROOT: Workgroup<u32>;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: workgroup-shared statics must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_shared_shader_module_scope.rs:13:5
+   |
+13 |     static ORDINARY: Workgroup<u32>;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: workgroup-shared statics must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_shared_shader_module_scope.rs:29:5
+   |
+29 |     static LOCAL: Workgroup<u32>;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: workgroup-shared statics must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_shared_shader_module_scope.rs:43:9
+   |
+43 |         static NESTED: Workgroup<u32>;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: workgroup-shared statics must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_shared_shader_module_scope.rs:50:13
+   |
+50 |             static DEEPER: Workgroup<u32>;
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: workgroup-shared statics must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_shared_shader_module_scope.rs:57:9
+   |
+57 |         static LOCAL: Workgroup<u32>;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: workgroup-shared statics must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_shared_shader_module_scope.rs:64:13
+   |
+64 |             static LOCAL_MODULE: Workgroup<u32>;
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 7 previous errors
+

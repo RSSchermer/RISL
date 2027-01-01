@@ -1,0 +1,44 @@
+error: resource statics must be declared directly inside a `shader_module` module
+ --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_shader_module_scope.rs:6:1
+  |
+6 | static ROOT: Uniform<u32>;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: resource statics must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_shader_module_scope.rs:13:5
+   |
+13 |     static ORDINARY: Storage<u32>;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: resource statics must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_shader_module_scope.rs:29:5
+   |
+29 |     static LOCAL: StorageMut<u32>;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: resource statics must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_shader_module_scope.rs:43:9
+   |
+43 |         static NESTED: StorageMut<u32>;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: resource statics must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_shader_module_scope.rs:50:13
+   |
+50 |             static DEEPER: Storage<u32>;
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: resource statics must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_shader_module_scope.rs:57:9
+   |
+57 |         static LOCAL: Uniform<u32>;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: resource statics must be declared directly inside a `shader_module` module
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/resource_shader_module_scope.rs:64:13
+   |
+64 |             static LOCAL_MODULE: Storage<u32>;
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 7 previous errors
+

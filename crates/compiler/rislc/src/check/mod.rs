@@ -1,5 +1,6 @@
 mod entry_point;
 mod shader_module;
+mod static_item;
 
 use crate::context::RislContext;
 
@@ -10,6 +11,7 @@ use crate::context::RislContext;
 pub fn validate(cx: &RislContext<'_>) {
     entry_point::check(cx);
     shader_module::check(cx);
+    static_item::check(cx);
 
     cx.tcx().dcx().abort_if_errors();
 }
