@@ -1,0 +1,35 @@
+error: shader modules must not contain `extern` blocks
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/extern_block.rs:7:5
+   |
+ 7 | /     unsafe extern "C" {
+ 8 | |
+ 9 | |         fn direct();
+10 | |     }
+   | |_____^
+
+error: shader modules must not contain `extern` blocks
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/extern_block.rs:14:13
+   |
+14 | /             unsafe extern "C" {
+15 | |
+16 | |                 fn nested();
+17 | |             }
+   | |_____________^
+
+error: shader modules must not contain `extern` blocks
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/extern_block.rs:22:9
+   |
+22 | /         unsafe extern "C" {
+23 | |
+24 | |             fn local();
+25 | |         }
+   | |_________^
+
+error: shader modules must not contain `extern` blocks
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/extern_block.rs:28:5
+   |
+28 |     unsafe extern "C" {}
+   |     ^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 4 previous errors
+

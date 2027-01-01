@@ -1,0 +1,20 @@
+error: shader modules must not contain `union` items
+ --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/union.rs:7:5
+  |
+7 |     union Direct {
+  |     ^^^^^^^^^^^^
+
+error: shader modules must not contain `union` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/union.rs:15:13
+   |
+15 |             union Nested {
+   |             ^^^^^^^^^^^^
+
+error: shader modules must not contain `union` items
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/union.rs:24:9
+   |
+24 |         union Local {
+   |         ^^^^^^^^^^^
+
+error: aborting due to 3 previous errors
+
