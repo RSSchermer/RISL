@@ -1,6 +1,6 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::sync::{OnceLock, RwLock};
 
 use rustc_hash::FxHashMap;
 use rustc_hir::def::DefKind;
@@ -9,6 +9,7 @@ use rustc_middle::ty::{EarlyBinder, TyCtxt, TypingEnv};
 use rustc_public::mir::Body;
 use rustc_public::mir::mono::Instance;
 use rustc_public::rustc_internal::{internal, stable};
+use rustc_span::Symbol;
 use rustc_span::def_id::{CrateNum, DefId, LOCAL_CRATE, LocalDefId, LocalModId};
 
 use crate::core_shim::{ShimDefLookup, is_core_shim_crate, resolve_shim_def_lookup};
@@ -62,6 +63,7 @@ pub struct RislContext<'tcx> {
     crate_slir_module_name_to_crate_num: FxHashMap<String, CrateNum>,
     current_crate_is_core_shim_crate: bool,
     shim_def_lookup: OnceLock<ShimDefLookup>,
+    gpu_ty_decl_cache: RwLock<FxHashMap<DefId, bool>>,
 }
 
 impl<'tcx> RislContext<'tcx> {
@@ -72,6 +74,7 @@ impl<'tcx> RislContext<'tcx> {
             crate_slir_module_name_to_crate_num: generate_crate_slir_module_name_to_crate_num(tcx),
             current_crate_is_core_shim_crate: is_core_shim_crate(tcx),
             shim_def_lookup: OnceLock::new(),
+            gpu_ty_decl_cache: RwLock::new(FxHashMap::default()),
         }
     }
 
@@ -102,6 +105,52 @@ impl<'tcx> RislContext<'tcx> {
 
     pub fn hir_ext(&self) -> &HirExt {
         &self.hir_ext
+    }
+
+    /// Whether a type declaration has an explicit or implicit GPU effect.
+    ///
+    /// Explicit here refers to type declarations marked with the `#[gpu]` attribute, and implicit
+    /// refers to types declarations inside shader modules.
+    ///
+    /// This does not validate the type's GPU-compatibility; the expectation is that separate
+    /// validation checks will verify that a GPU type declaration is GPU-compatible.
+    pub fn is_gpu_ty_decl(&self, def_id: DefId) -> bool {
+        if let Some(result) = self.gpu_ty_decl_cache.read().unwrap().get(&def_id).copied() {
+            return result;
+        }
+
+        let tcx = self.tcx;
+        let namespace = Symbol::intern("rislc");
+
+        if tcx
+            .tool_attrs(def_id, &[namespace, Symbol::intern("gpu")])
+            .next()
+            .is_some()
+        {
+            self.gpu_ty_decl_cache.write().unwrap().insert(def_id, true);
+
+            return true;
+        }
+
+        let mut parent = tcx.opt_parent(def_id);
+
+        while let Some(parent_id) = parent {
+            if tcx
+                .tool_attrs(parent_id, &[namespace, Symbol::intern("shader_module")])
+                .next()
+                .is_some()
+            {
+                self.gpu_ty_decl_cache.write().unwrap().insert(def_id, true);
+
+                return true;
+            }
+
+            parent = tcx.opt_parent(parent_id);
+        }
+
+        self.gpu_ty_decl_cache.write().unwrap().insert(def_id, false);
+
+        false
     }
 
     pub fn extended_item<'ext>(&'ext self, item_id: ItemId) -> Option<ExtendedItem<'tcx, 'ext>> {
