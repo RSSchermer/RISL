@@ -1,0 +1,156 @@
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:24:26
+   |
+24 |     static BOOL: Uniform<bool>;
+   |                          ^^^^
+   |
+   = note: `bool` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:28:27
+   |
+28 |     static USIZE: Uniform<usize>;
+   |                           ^^^^^
+   |
+   = note: `usize` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:32:27
+   |
+32 |     static ISIZE: Uniform<isize>;
+   |                           ^^^^^
+   |
+   = note: `isize` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:36:24
+   |
+36 |     static U8: Uniform<u8>;
+   |                        ^^
+   |
+   = note: `u8` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:40:25
+   |
+40 |     static U64: Uniform<u64>;
+   |                         ^^^
+   |
+   = note: `u64` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:44:25
+   |
+44 |     static F64: Uniform<f64>;
+   |                         ^^^
+   |
+   = note: `f64` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:48:27
+   |
+48 |     static ARRAY: Uniform<[[bool; 2]; 3]>;
+   |                           ^^^^^^^^^^^^^^
+   |
+   = note: `bool` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:52:33
+   |
+52 |     static EMPTY_ARRAY: Uniform<[bool; 0]>;
+   |                                 ^^^^^^^^^
+   |
+   = note: `bool` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:64:28
+   |
+60 |         index: usize,
+   |         ------------ field `index` has an incompatible type
+...
+64 |     static NESTED: Uniform<Nested<Inner>>;
+   |                            ^^^^^^^^^^^^^
+   |
+   = note: `usize` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:68:30
+   |
+68 |     static CPU_ONLY: Uniform<CpuOnly>;
+   |                              ^^^^^^^
+   |
+   = note: `CpuOnly` is not Uniform-compatible
+   = note: struct payload types must be marked with `#[gpu]` or defined inside a shader module
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:72:38
+   |
+16 |     flag: bool,
+   |     ---------- field `flag` has an incompatible type
+...
+72 |     static INVALID_GPU_DATA: Uniform<InvalidGpuData>;
+   |                                      ^^^^^^^^^^^^^^
+   |
+   = note: `bool` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:80:26
+   |
+80 |     static ENUM: Uniform<Enum>;
+   |                          ^^^^
+   |
+   = note: `shader::Enum` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:84:27
+   |
+84 |     static TUPLE: Uniform<(u32, f32)>;
+   |                           ^^^^^^^^^^
+   |
+   = note: `(u32, f32)` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:88:31
+   |
+88 |     static REFERENCE: Uniform<&'static u32>;
+   |                               ^^^^^^^^^^^^
+   |
+   = note: `&u32` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:92:37
+   |
+92 |     static SLICE_REFERENCE: Uniform<&'static [u32]>;
+   |                                     ^^^^^^^^^^^^^^
+   |
+   = note: `&[u32]` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:96:38
+   |
+96 |     static FUNCTION_POINTER: Uniform<fn()>;
+   |                                      ^^^^
+   |
+   = note: `fn()` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:102:19
+    |
+ 56 |         values: [T; 2],
+    |         -------------- field `values` has an incompatible type
+...
+102 |     static ALIAS: InvalidAlias;
+    |                   ^^^^^^^^^^^^
+    |
+    = note: `bool` is not Uniform-compatible
+
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:116:24
+    |
+116 |     static PROJECTION: <Invalid as Payload>::Value;
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `bool` is not Uniform-compatible
+
+error: aborting due to 18 previous errors
+

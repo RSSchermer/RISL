@@ -1,4 +1,5 @@
 mod entry_point;
+mod resource_payload;
 mod shader_module;
 mod static_item;
 
