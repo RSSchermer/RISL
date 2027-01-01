@@ -1,4 +1,5 @@
 mod entry_point;
+mod shader_module;
 
 use crate::context::RislContext;
 
@@ -8,6 +9,7 @@ use crate::context::RislContext;
 /// only abort after all passes have run, so independent errors can be reported together.
 pub fn validate(cx: &RislContext<'_>) {
     entry_point::check(cx);
+    shader_module::check(cx);
 
     cx.tcx().dcx().abort_if_errors();
 }

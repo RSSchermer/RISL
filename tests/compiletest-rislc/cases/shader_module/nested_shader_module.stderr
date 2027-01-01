@@ -1,0 +1,20 @@
+error: shader modules must not be nested inside other shader modules
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/nested_shader_module.rs:10:5
+   |
+10 |     mod direct {}
+   |     ^^^^^^^^^^
+
+error: shader modules must not be nested inside other shader modules
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/nested_shader_module.rs:18:13
+   |
+18 |             mod indirect {}
+   |             ^^^^^^^^^^^^
+
+error: shader modules must not be nested inside other shader modules
+  --> $WORKSPACE/tests/compiletest-rislc/cases/shader_module/nested_shader_module.rs:25:9
+   |
+25 |         mod local {}
+   |         ^^^^^^^^^
+
+error: aborting due to 3 previous errors
+
