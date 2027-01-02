@@ -98,7 +98,7 @@ mod shader {
     //~^ ERROR: the payload type of a `Storage` resource must be Storage-compatible
 
     #[resource(group = 0, binding = 16)]
-    static TUPLE: Storage<(u32, f32)>;
+    static TUPLE: Storage<(u32, (f32, bool))>;
     //~^ ERROR: the payload type of a `Storage` resource must be Storage-compatible
 
     #[resource(group = 0, binding = 17)]
@@ -131,6 +131,14 @@ mod shader {
 
     #[resource(group = 0, binding = 21)]
     static PROJECTION: <Invalid as Payload>::Value;
+    //~^ ERROR: the payload type of a `Storage` resource must be Storage-compatible
+
+    #[resource(group = 0, binding = 22)]
+    static TUPLE_STRUCT: Storage<(u32, CpuOnly)>;
+    //~^ ERROR: the payload type of a `Storage` resource must be Storage-compatible
+
+    #[resource(group = 0, binding = 23)]
+    static TUPLE_SLICE: Storage<(u32, [bool])>;
     //~^ ERROR: the payload type of a `Storage` resource must be Storage-compatible
 
     struct Primitives {
@@ -203,4 +211,16 @@ mod shader {
 
     #[resource(group = 1, binding = 10)]
     static VALID_IMPLICIT_GPU: Storage<nested::Data>;
+
+    #[resource(group = 1, binding = 11)]
+    static VALID_TUPLE: Storage<(u32, (f32,), GpuData, ())>;
+
+    #[resource(group = 1, binding = 12)]
+    static VALID_NESTED_TUPLE: Storage<[Nested<(u32, f32)>; 2]>;
+
+    #[resource(group = 1, binding = 13)]
+    static VALID_UNIT: Storage<()>;
+
+    #[resource(group = 1, binding = 14)]
+    static VALID_TUPLE_SLICE: Storage<(u32, [f32])>;
 }

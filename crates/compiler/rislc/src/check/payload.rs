@@ -128,6 +128,7 @@ impl<'tcx> PayloadValidator<'_, 'tcx> {
                 Ok(())
             }
             ty::Array(element, _) => self.check_ty(element),
+            ty::Tuple(fields) => fields.iter().try_for_each(|field| self.check_ty(field)),
             ty::Adt(def, args) if def.is_struct() && self.cx.is_gpu_ty_decl(def.did()) => {
                 // Note that this also includes the `risl::vector` and `risl::matrix` types, as
                 // those are defined as structs with #[gpu] attributes, and only have i32, u32, and

@@ -139,10 +139,10 @@ error: the payload type of a `Storage` resource must be Storage-compatible
 error: the payload type of a `Storage` resource must be Storage-compatible
    --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:101:27
     |
-101 |     static TUPLE: Storage<(u32, f32)>;
-    |                           ^^^^^^^^^^
+101 |     static TUPLE: Storage<(u32, (f32, bool))>;
+    |                           ^^^^^^^^^^^^^^^^^^
     |
-    = note: `(u32, f32)` is not Storage-compatible
+    = note: `bool` is not Storage-compatible
 
 error: the payload type of a `Storage` resource must be Storage-compatible
    --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:105:31
@@ -187,5 +187,22 @@ error: the payload type of a `Storage` resource must be Storage-compatible
     |
     = note: `bool` is not Storage-compatible
 
-error: aborting due to 22 previous errors
+error: the payload type of a `Storage` resource must be Storage-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:137:34
+    |
+137 |     static TUPLE_STRUCT: Storage<(u32, CpuOnly)>;
+    |                                  ^^^^^^^^^^^^^^
+    |
+    = note: `CpuOnly` is not Storage-compatible
+    = note: struct payload types must be marked with `#[gpu]` or defined inside a shader module
+
+error: the payload type of a `Storage` resource must be Storage-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_payload.rs:141:33
+    |
+141 |     static TUPLE_SLICE: Storage<(u32, [bool])>;
+    |                                 ^^^^^^^^^^^^^
+    |
+    = note: `bool` is not Storage-compatible
+
+error: aborting due to 24 previous errors
 

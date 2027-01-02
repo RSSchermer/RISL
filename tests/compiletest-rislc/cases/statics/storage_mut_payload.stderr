@@ -139,10 +139,10 @@ error: the payload type of a `StorageMut` resource must be StorageMut-compatible
 error: the payload type of a `StorageMut` resource must be StorageMut-compatible
    --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:101:30
     |
-101 |     static TUPLE: StorageMut<(u32, f32)>;
-    |                              ^^^^^^^^^^
+101 |     static TUPLE: StorageMut<(u32, (f32, bool))>;
+    |                              ^^^^^^^^^^^^^^^^^^
     |
-    = note: `(u32, f32)` is not StorageMut-compatible
+    = note: `bool` is not StorageMut-compatible
 
 error: the payload type of a `StorageMut` resource must be StorageMut-compatible
    --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:105:34
@@ -187,5 +187,22 @@ error: the payload type of a `StorageMut` resource must be StorageMut-compatible
     |
     = note: `bool` is not StorageMut-compatible
 
-error: aborting due to 22 previous errors
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:137:37
+    |
+137 |     static TUPLE_STRUCT: StorageMut<(u32, CpuOnly)>;
+    |                                     ^^^^^^^^^^^^^^
+    |
+    = note: `CpuOnly` is not StorageMut-compatible
+    = note: struct payload types must be marked with `#[gpu]` or defined inside a shader module
+
+error: the payload type of a `StorageMut` resource must be StorageMut-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/storage_mut_payload.rs:141:36
+    |
+141 |     static TUPLE_SLICE: StorageMut<(u32, [bool])>;
+    |                                    ^^^^^^^^^^^^^
+    |
+    = note: `bool` is not StorageMut-compatible
+
+error: aborting due to 24 previous errors
 

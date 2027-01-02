@@ -81,7 +81,7 @@ mod shader {
     //~^ ERROR: the payload type of a `Uniform` resource must be Uniform-compatible
 
     #[resource(group = 0, binding = 12)]
-    static TUPLE: Uniform<(u32, f32)>;
+    static TUPLE: Uniform<(u32, (f32, bool))>;
     //~^ ERROR: the payload type of a `Uniform` resource must be Uniform-compatible
 
     #[resource(group = 0, binding = 13)]
@@ -114,6 +114,10 @@ mod shader {
 
     #[resource(group = 0, binding = 17)]
     static PROJECTION: <Invalid as Payload>::Value;
+    //~^ ERROR: the payload type of a `Uniform` resource must be Uniform-compatible
+
+    #[resource(group = 0, binding = 18)]
+    static TUPLE_STRUCT: Uniform<(u32, CpuOnly)>;
     //~^ ERROR: the payload type of a `Uniform` resource must be Uniform-compatible
 
     struct Primitives {
@@ -174,4 +178,13 @@ mod shader {
 
     #[resource(group = 1, binding = 6)]
     static VALID_IMPLICIT_GPU: Uniform<nested::Data>;
+
+    #[resource(group = 1, binding = 7)]
+    static VALID_TUPLE: Uniform<(u32, (f32,), GpuData, ())>;
+
+    #[resource(group = 1, binding = 8)]
+    static VALID_NESTED_TUPLE: Uniform<[Nested<(u32, f32)>; 2]>;
+
+    #[resource(group = 1, binding = 9)]
+    static VALID_UNIT: Uniform<()>;
 }

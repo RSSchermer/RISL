@@ -72,10 +72,10 @@ error: the payload type of a workgroup-shared static must be Workgroup-compatibl
 error: the payload type of a workgroup-shared static must be Workgroup-compatible
   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_payload.rs:70:29
    |
-70 |     static TUPLE: Workgroup<(u32, f32)>;
-   |                             ^^^^^^^^^^
+70 |     static TUPLE: Workgroup<(u32, (f32, u64))>;
+   |                             ^^^^^^^^^^^^^^^^^
    |
-   = note: `(u32, f32)` is not WorkgroupShared-compatible
+   = note: `u64` is not WorkgroupShared-compatible
 
 error: the payload type of a workgroup-shared static must be Workgroup-compatible
   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_payload.rs:74:40
@@ -104,5 +104,14 @@ error: the payload type of a workgroup-shared static must be Workgroup-compatibl
    |
    = note: `u64` is not WorkgroupShared-compatible
 
-error: aborting due to 12 previous errors
+error: the payload type of a workgroup-shared static must be Workgroup-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_payload.rs:98:36
+   |
+98 |     static TUPLE_STRUCT: Workgroup<(u32, CpuOnly)>;
+   |                                    ^^^^^^^^^^^^^^
+   |
+   = note: `CpuOnly` is not WorkgroupShared-compatible
+   = note: struct payload types must be marked with `#[gpu]` or defined inside a shader module
+
+error: aborting due to 13 previous errors
 

@@ -840,6 +840,7 @@ The following are Uniform-compatible types:
 - `risl::matrix::mat4x3_f32`
 - `risl::matrix::mat4x4_f32`
 - An array type `[T; N]` where `T` is a Uniform-compatible type
+- A tuple type whose fields are all Uniform-compatible types
 - A struct type that is a [GPU-compatible type](#gpu-compatible-types) whose fields are all Uniform-compatible types
 
 Some notable types that are *not* Uniform-compatible:
@@ -876,6 +877,7 @@ The following are Storage-compatible types:
 - `risl::matrix::mat4x4_f32`
 - An array type `[T; N]` where `T` is a Storage-compatible type
 - A slice type `[T]` where `T` is a Storage-compatible type
+- A tuple type whose fields are all Storage-compatible types
 - A struct type that is a [GPU-compatible type](#gpu-compatible-types) whose fields are all Storage-compatible types
 
 Some notable types that are *not* Storage-compatible:
@@ -912,6 +914,7 @@ The following are StorageMut-compatible types:
 - TODO: atomic types
 - An array type `[T; N]` where `T` is a StorageMut-compatible type
 - A slice type `[T]` where `T` is a StorageMut-compatible type
+- A tuple type whose fields are all StorageMut-compatible types
 - A struct type that is a [GPU-compatible type](#gpu-compatible-types) whose fields are all StorageMut-compatible types
 
 Some notable types that are *not* StorageMut-compatible:
@@ -950,6 +953,7 @@ The following are WorkgroupShared-compatible types:
 - `risl::matrix::mat4x4_f32`
 - TODO: atomic types
 - An array type `[T; N]` where `T` is a WorkgroupShared-compatible type
+- A tuple type whose fields are all WorkgroupShared-compatible types
 - A struct type that is a [GPU-compatible type](#gpu-compatible-types) whose fields are all WorkgroupShared-compatible 
   types
 

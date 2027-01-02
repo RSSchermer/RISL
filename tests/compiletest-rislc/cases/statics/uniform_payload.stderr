@@ -104,10 +104,10 @@ error: the payload type of a `Uniform` resource must be Uniform-compatible
 error: the payload type of a `Uniform` resource must be Uniform-compatible
   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:84:27
    |
-84 |     static TUPLE: Uniform<(u32, f32)>;
-   |                           ^^^^^^^^^^
+84 |     static TUPLE: Uniform<(u32, (f32, bool))>;
+   |                           ^^^^^^^^^^^^^^^^^^
    |
-   = note: `(u32, f32)` is not Uniform-compatible
+   = note: `bool` is not Uniform-compatible
 
 error: the payload type of a `Uniform` resource must be Uniform-compatible
   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:88:31
@@ -152,5 +152,14 @@ error: the payload type of a `Uniform` resource must be Uniform-compatible
     |
     = note: `bool` is not Uniform-compatible
 
-error: aborting due to 18 previous errors
+error: the payload type of a `Uniform` resource must be Uniform-compatible
+   --> $WORKSPACE/tests/compiletest-rislc/cases/statics/uniform_payload.rs:120:34
+    |
+120 |     static TUPLE_STRUCT: Uniform<(u32, CpuOnly)>;
+    |                                  ^^^^^^^^^^^^^^
+    |
+    = note: `CpuOnly` is not Uniform-compatible
+    = note: struct payload types must be marked with `#[gpu]` or defined inside a shader module
+
+error: aborting due to 19 previous errors
 

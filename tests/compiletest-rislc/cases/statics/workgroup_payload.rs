@@ -67,7 +67,7 @@ mod shader {
     //~^ ERROR: the payload type of a workgroup-shared static must be Workgroup-compatible
 
     #[workgroup_shared]
-    static TUPLE: Workgroup<(u32, f32)>;
+    static TUPLE: Workgroup<(u32, (f32, u64))>;
     //~^ ERROR: the payload type of a workgroup-shared static must be Workgroup-compatible
 
     #[workgroup_shared]
@@ -92,6 +92,10 @@ mod shader {
 
     #[workgroup_shared]
     static PROJECTION: <Invalid as Payload>::Value;
+    //~^ ERROR: the payload type of a workgroup-shared static must be Workgroup-compatible
+
+    #[workgroup_shared]
+    static TUPLE_STRUCT: Workgroup<(u32, CpuOnly)>;
     //~^ ERROR: the payload type of a workgroup-shared static must be Workgroup-compatible
 
     struct Primitives {
@@ -164,4 +168,13 @@ mod shader {
 
     #[workgroup_shared]
     static VALID_IMPLICIT_GPU: Workgroup<nested::Data>;
+
+    #[workgroup_shared]
+    static VALID_TUPLE: Workgroup<(u32, (f32,), GpuData, ())>;
+
+    #[workgroup_shared]
+    static VALID_NESTED_TUPLE: Workgroup<[Nested<(bool, usize, isize)>; 2]>;
+
+    #[workgroup_shared]
+    static VALID_UNIT: Workgroup<()>;
 }
