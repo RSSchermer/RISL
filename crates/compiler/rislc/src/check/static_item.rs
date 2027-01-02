@@ -5,7 +5,7 @@ use rustc_hir::def::DefKind;
 use rustc_span::Span;
 use rustc_span::def_id::{LocalDefId, LocalModId};
 
-use super::resource_payload;
+use super::payload;
 use crate::context::RislContext;
 use crate::hir_ext::{ResourceBinding, StaticExt};
 
@@ -26,10 +26,10 @@ pub fn check(cx: &RislContext<'_>) {
             }
 
             match ext {
-                StaticExt::Uniform(_) => resource_payload::check_uniform(cx, def_id),
-                StaticExt::Storage(_) => resource_payload::check_storage(cx, def_id),
-                StaticExt::StorageMut(_) => resource_payload::check_storage_mut(cx, def_id),
-                StaticExt::Workgroup => {}
+                StaticExt::Uniform(_) => payload::check_uniform(cx, def_id),
+                StaticExt::Storage(_) => payload::check_storage(cx, def_id),
+                StaticExt::StorageMut(_) => payload::check_storage_mut(cx, def_id),
+                StaticExt::Workgroup => payload::check_workgroup(cx, def_id),
             }
         }
     }

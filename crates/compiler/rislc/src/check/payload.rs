@@ -18,21 +18,16 @@ pub fn check_storage_mut(cx: &RislContext<'_>, def_id: LocalDefId) {
     check_payload(cx, def_id, PayloadKind::StorageMut);
 }
 
+pub fn check_workgroup(cx: &RislContext<'_>, def_id: LocalDefId) {
+    check_payload(cx, def_id, PayloadKind::Workgroup);
+}
+
 #[derive(Clone, Copy)]
 enum PayloadKind {
     Uniform,
     Storage,
     StorageMut,
-}
-
-impl PayloadKind {
-    fn name(self) -> &'static str {
-        match self {
-            Self::Uniform => "Uniform",
-            Self::Storage => "Storage",
-            Self::StorageMut => "StorageMut",
-        }
-    }
+    Workgroup,
 }
 
 fn check_payload(cx: &RislContext<'_>, def_id: LocalDefId, kind: PayloadKind) {
@@ -53,12 +48,27 @@ fn check_payload(cx: &RislContext<'_>, def_id: LocalDefId, kind: PayloadKind) {
     };
 
     if let Err(incompatible) = validator.check_ty(args.type_at(0)) {
-        let name = kind.name();
-        let mut diagnostic = tcx.dcx().struct_span_err(
-            payload_span(cx, def_id),
-            format!("the payload type of a `{name}` resource must be {name}-compatible"),
-        );
-        diagnostic.note(format!("`{}` is not {name}-compatible", incompatible.ty));
+        let (message, note) = match kind {
+            PayloadKind::Uniform => (
+                "the payload type of a `Uniform` resource must be Uniform-compatible",
+                format!("`{}` is not Uniform-compatible", incompatible.ty),
+            ),
+            PayloadKind::Storage => (
+                "the payload type of a `Storage` resource must be Storage-compatible",
+                format!("`{}` is not Storage-compatible", incompatible.ty),
+            ),
+            PayloadKind::StorageMut => (
+                "the payload type of a `StorageMut` resource must be StorageMut-compatible",
+                format!("`{}` is not StorageMut-compatible", incompatible.ty),
+            ),
+            PayloadKind::Workgroup => (
+                "the payload type of a workgroup-shared static must be Workgroup-compatible",
+                format!("`{}` is not WorkgroupShared-compatible", incompatible.ty),
+            ),
+        };
+
+        let mut diagnostic = tcx.dcx().struct_span_err(payload_span(cx, def_id), message);
+        diagnostic.note(note);
 
         if let Some(field) = incompatible.field {
             diagnostic.span_label(
@@ -140,6 +150,11 @@ impl<'tcx> PayloadValidator<'_, 'tcx> {
                 }
 
                 result
+            }
+            ty::Bool | ty::Uint(ty::UintTy::Usize) | ty::Int(ty::IntTy::Isize)
+                if matches!(self.kind, PayloadKind::Workgroup) =>
+            {
+                Ok(())
             }
             ty::Slice(element)
                 if matches!(self.kind, PayloadKind::Storage | PayloadKind::StorageMut) =>

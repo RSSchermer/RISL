@@ -1,0 +1,108 @@
+error: the payload type of a workgroup-shared static must be Workgroup-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_payload.rs:26:27
+   |
+26 |     static U64: Workgroup<u64>;
+   |                           ^^^
+   |
+   = note: `u64` is not WorkgroupShared-compatible
+
+error: the payload type of a workgroup-shared static must be Workgroup-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_payload.rs:30:27
+   |
+30 |     static I64: Workgroup<i64>;
+   |                           ^^^
+   |
+   = note: `i64` is not WorkgroupShared-compatible
+
+error: the payload type of a workgroup-shared static must be Workgroup-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_payload.rs:34:27
+   |
+34 |     static F64: Workgroup<f64>;
+   |                           ^^^
+   |
+   = note: `f64` is not WorkgroupShared-compatible
+
+error: the payload type of a workgroup-shared static must be Workgroup-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_payload.rs:38:29
+   |
+38 |     static ARRAY: Workgroup<[[u64; 2]; 3]>;
+   |                             ^^^^^^^^^^^^^
+   |
+   = note: `u64` is not WorkgroupShared-compatible
+
+error: the payload type of a workgroup-shared static must be Workgroup-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_payload.rs:50:30
+   |
+46 |         value: u16,
+   |         ---------- field `value` has an incompatible type
+...
+50 |     static NESTED: Workgroup<Nested<Inner>>;
+   |                              ^^^^^^^^^^^^^
+   |
+   = note: `u16` is not WorkgroupShared-compatible
+
+error: the payload type of a workgroup-shared static must be Workgroup-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_payload.rs:54:32
+   |
+54 |     static CPU_ONLY: Workgroup<CpuOnly>;
+   |                                ^^^^^^^
+   |
+   = note: `CpuOnly` is not WorkgroupShared-compatible
+   = note: struct payload types must be marked with `#[gpu]` or defined inside a shader module
+
+error: the payload type of a workgroup-shared static must be Workgroup-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_payload.rs:58:40
+   |
+18 |     value: u64,
+   |     ---------- field `value` has an incompatible type
+...
+58 |     static INVALID_GPU_DATA: Workgroup<InvalidGpuData>;
+   |                                        ^^^^^^^^^^^^^^
+   |
+   = note: `u64` is not WorkgroupShared-compatible
+
+error: the payload type of a workgroup-shared static must be Workgroup-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_payload.rs:66:28
+   |
+66 |     static ENUM: Workgroup<Enum>;
+   |                            ^^^^
+   |
+   = note: `shader::Enum` is not WorkgroupShared-compatible
+
+error: the payload type of a workgroup-shared static must be Workgroup-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_payload.rs:70:29
+   |
+70 |     static TUPLE: Workgroup<(u32, f32)>;
+   |                             ^^^^^^^^^^
+   |
+   = note: `(u32, f32)` is not WorkgroupShared-compatible
+
+error: the payload type of a workgroup-shared static must be Workgroup-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_payload.rs:74:40
+   |
+74 |     static FUNCTION_POINTER: Workgroup<[fn(); 0]>;
+   |                                        ^^^^^^^^^
+   |
+   = note: `fn()` is not WorkgroupShared-compatible
+
+error: the payload type of a workgroup-shared static must be Workgroup-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_payload.rs:80:19
+   |
+42 |         values: [T; 2],
+   |         -------------- field `values` has an incompatible type
+...
+80 |     static ALIAS: InvalidAlias;
+   |                   ^^^^^^^^^^^^
+   |
+   = note: `u64` is not WorkgroupShared-compatible
+
+error: the payload type of a workgroup-shared static must be Workgroup-compatible
+  --> $WORKSPACE/tests/compiletest-rislc/cases/statics/workgroup_payload.rs:94:24
+   |
+94 |     static PROJECTION: <Invalid as Payload>::Value;
+   |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `u64` is not WorkgroupShared-compatible
+
+error: aborting due to 12 previous errors
+
